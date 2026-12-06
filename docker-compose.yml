@@ -1,0 +1,66 @@
+# ============================================================
+# DevLog 로컬 개발용 MySQL (Docker Compose 설정)
+# - 실행: docker compose up -d
+# - 중지: docker compose stop
+# - 계정 정보는 같은 폴더의 .env 파일에서 읽어 옴 (${변수명})
+# - YAML은 스페이스로만 들여쓰기 (탭 사용 금지)
+# ============================================================
+
+# 실행할 컨테이너(서비스) 목록
+services:
+
+  # 서비스 이름 (compose 안에서 부르는 이름)
+  mysql:
+
+    # 사용할 이미지: MySQL 8.4 (LTS 버전)
+    image: mysql:8.4
+
+    # 컨테이너 이름 (docker ps, Docker Desktop에 표시되는 이름)
+    container_name: devlog-mysql
+
+    # 재시작 정책
+    # unless-stopped: 직접 stop 하지 않는 한 Docker가 켜질 때 자동으로 같이 실행
+    restart: unless-stopped
+
+    # 포트 연결 "내 PC 포트:컨테이너 포트"
+    # 내 PC의 localhost:3306으로 접속하면 컨테이너 안 MySQL로 연결됨
+    ports:
+      - "3306:3306"
+
+    # 컨테이너 환경 변수 (MySQL이 처음 실행될 때 자동으로 생성해 줌)
+    # 주의: DB와 계정은 "처음 실행할 때"만 만들어짐
+    #       나중에 .env 비밀번호를 바꾸려면 docker compose down -v 로 초기화 필요
+    environment:
+      # 자동으로 만들 데이터베이스 이름
+      MYSQL_DATABASE: devlog
+      # 자동으로 만들 일반 계정 (스프링 앱과 DBeaver가 사용)
+      MYSQL_USER: ${DB_USERNAME}
+      # 일반 계정 비밀번호
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      # 관리자(root) 계정 비밀번호
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      # 컨테이너 시간대를 한국 시간으로
+      TZ: Asia/Seoul
+
+    # MySQL 서버 실행 옵션
+    command:
+      # 기본 문자셋: utf8mb4 (한글, 이모지까지 저장 가능)
+      - --character-set-server=utf8mb4
+      # 문자 정렬·비교 규칙
+      - --collation-server=utf8mb4_unicode_ci
+      # 슬로우 쿼리 로그 켜기 (프로젝트 명세 필수: 느린 쿼리 찾아 개선)
+      - --slow-query-log=1
+      # 몇 초 넘게 걸린 쿼리를 기록할지 (1초)
+      - --long-query-time=1
+      # 로그 저장 위치: mysql.slow_log 테이블 (DBeaver에서 SELECT로 조회 가능)
+      - --log-output=TABLE
+
+    # 데이터 저장 위치 연결 "볼륨이름:컨테이너 안 경로"
+    # 컨테이너를 지웠다 다시 만들어도 데이터가 볼륨에 남아 있음
+    volumes:
+      - devlog-mysql-data:/var/lib/mysql
+
+# 사용할 볼륨 선언 (Docker가 관리하는 저장 공간)
+# 데이터까지 지우려면: docker compose down -v
+volumes:
+  devlog-mysql-data:

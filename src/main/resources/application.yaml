@@ -1,0 +1,63 @@
+# ============================================================
+# DevLog 애플리케이션 설정
+# - 비밀번호 같은 민감한 값은 .env에 두고 ${변수명}으로 불러옴
+# - YAML은 들여쓰기(스페이스 2칸)로 계층을 나눔. 탭(Tab) 사용 금지!
+# ============================================================
+
+spring:
+  application:
+    name: devlog                               # 애플리케이션 이름 (로그 등에 표시됨)
+
+  config:
+    # 프로젝트 최상위 폴더의 .env 파일을 설정 파일처럼 읽어 옴
+    # optional: → .env가 없어도 오류 없이 실행됨
+    # [.properties] → .env를 "키=값" 형식(properties)으로 해석하라는 뜻
+    import: optional:file:.env[.properties]
+
+  # ---------------- DB 연결 설정 ----------------
+  datasource:
+    # 접속할 DB 주소: jdbc:mysql://호스트:포트/DB이름?옵션
+    # localhost:3306 → 내 PC의 Docker MySQL
+    # serverTimezone=Asia/Seoul → 날짜·시간을 한국 시간으로 처리
+    # characterEncoding=UTF-8 → 한글 깨짐 방지
+    url: jdbc:mysql://localhost:3306/devlog?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: ${DB_USERNAME}                   # .env의 DB_USERNAME 값이 들어감
+    password: ${DB_PASSWORD}                   # .env의 DB_PASSWORD 값이 들어감
+    driver-class-name: com.mysql.cj.jdbc.Driver  # MySQL 접속 드라이버 (mysql-connector-j)
+
+  # ---------------- JPA(Hibernate) 설정 ----------------
+  jpa:
+    hibernate:
+      # 엔티티 클래스를 보고 테이블을 어떻게 만들지 결정
+      # create      : 실행할 때마다 테이블을 지우고 새로 만듦 (데이터 날아감)
+      # create-drop : create + 종료할 때 테이블 삭제
+      # update      : 없는 테이블·컬럼만 추가 (기존 데이터 유지) ← 개발 중 사용
+      # validate    : 엔티티와 테이블이 맞는지 검사만 함 (운영용)
+      # none        : 아무것도 안 함 (운영용)
+      ddl-auto: update
+
+    # OSIV(Open Session In View) 끄기
+    # true면 화면 렌더링이 끝날 때까지 DB 연결을 붙잡고 있어 연결이 부족해질 수 있음
+    # false면 트랜잭션(서비스 계층)이 끝나면 DB 연결을 바로 반납
+    # → 지연 로딩(LAZY)은 서비스 안에서 끝내야 함 (컨트롤러에서 하면 LazyInitializationException)
+    open-in-view: false
+
+    properties:
+      hibernate:
+        format_sql: true                       # 콘솔에 찍히는 SQL을 줄바꿈해서 보기 좋게 출력
+        jdbc:
+          time_zone: Asia/Seoul                # DB에 날짜·시간을 저장/조회할 때 한국 시간 기준
+
+# ---------------- 로그 설정 ----------------
+logging:
+  level:
+    org.hibernate.SQL: debug                   # JPA가 실행하는 SQL을 콘솔에 출력
+    org.hibernate.orm.jdbc.bind: trace         # SQL의 ? 자리에 실제로 들어간 값까지 출력
+    # ※ 로그가 너무 많으면 위 두 줄을 info로 바꾸면 조용해짐
+
+# ---------------- Swagger(API 문서) 설정 ----------------
+springdoc:
+  swagger-ui:
+    # 브라우저에서 http://localhost:8080/swagger-ui.html 로 API 문서 확인
+    # (지금은 Security가 막고 있어서 6단계 SecurityConfig 이후에 열림)
+    path: /swagger-ui.html
