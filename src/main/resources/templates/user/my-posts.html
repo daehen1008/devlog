@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!--
+  U-05 내 글 관리
+  - 지금은 화면 프로토타입의 예시 데이터를 그대로 넣은 정적 화면
+  - TODO: API 구현 후 예시 데이터를 서버 데이터(th:each, th:text) 또는 fetch 호출로 바꾸기
+-->
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('내 글 관리')}"></head>
+<body>
+<header th:replace="~{layout/fragments :: header}"></header>
+<main class="wrap" style="max-width:1000px">
+  <h1>내 글 관리</h1>
+  <div class="row" style="margin-bottom:16px"><button class="chip on" data-mf="전체">전체 5</button><button class="chip " data-mf="발행">발행 4</button><button class="chip " data-mf="임시저장">임시저장 1</button><button class="chip " data-mf="비공개">비공개 0</button></div>
+  <div class="tbl">
+    <table>
+      <thead>
+        <tr>
+          <th>제목</th>
+          <th>상태</th>
+          <th>카테고리</th>
+          <th>조회</th>
+          <th>좋아요</th>
+          <th>수정일</th>
+          <th>관리</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><button class="link" style="color:var(--ink);font-size:14px;text-align:left" data-post="1">JPA N+1 문제, fetch join으로 해결하기</button></td>
+          <td><span class="badge dark">발행</span></td>
+          <td>백엔드</td>
+          <td>240</td>
+          <td>12</td>
+          <td>2026.12.02</td>
+          <td class="row"><button class="link" data-go="write">수정</button><button class="link" data-st="1" data-to="비공개">비공개</button><button class="link red" data-act="toast" data-msg="글을 삭제했어요">삭제</button></td>
+        </tr>
+        <tr>
+          <td><button class="link" style="color:var(--ink);font-size:14px;text-align:left" data-post="2">Spring Security JWT 필터 직접 만들기</button></td>
+          <td><span class="badge ">임시저장</span></td>
+          <td>백엔드</td>
+          <td>-</td>
+          <td>-</td>
+          <td>2026.12.01</td>
+          <td class="row"><button class="link" data-go="write">수정</button><button class="link" data-st="2" data-to="발행">발행</button><button class="link red" data-act="toast" data-msg="글을 삭제했어요">삭제</button></td>
+        </tr>
+        <tr>
+          <td><button class="link" style="color:var(--ink);font-size:14px;text-align:left" data-post="5">QueryDSL 동적 쿼리 실전 예제</button></td>
+          <td><span class="badge dark">발행</span></td>
+          <td>백엔드</td>
+          <td>132</td>
+          <td>18</td>
+          <td>2026.11.25</td>
+          <td class="row"><button class="link" data-go="write">수정</button><button class="link" data-st="5" data-to="비공개">비공개</button><button class="link red" data-act="toast" data-msg="글을 삭제했어요">삭제</button></td>
+        </tr>
+        <tr>
+          <td><button class="link" style="color:var(--ink);font-size:14px;text-align:left" data-post="7">트랜잭션 격리 수준 한 번에 이해하기</button></td>
+          <td><span class="badge dark">발행</span></td>
+          <td>CS</td>
+          <td>512</td>
+          <td>30</td>
+          <td>2026.11.27</td>
+          <td class="row"><button class="link" data-go="write">수정</button><button class="link" data-st="7" data-to="비공개">비공개</button><button class="link red" data-act="toast" data-msg="글을 삭제했어요">삭제</button></td>
+        </tr>
+        <tr>
+          <td><button class="link" style="color:var(--ink);font-size:14px;text-align:left" data-post="9">Redis로 조회수 중복 방지하기</button></td>
+          <td><span class="badge dark">발행</span></td>
+          <td>백엔드</td>
+          <td>150</td>
+          <td>11</td>
+          <td>2026.11.24</td>
+          <td class="row"><button class="link" data-go="write">수정</button><button class="link" data-st="9" data-to="비공개">비공개</button><button class="link red" data-act="toast" data-msg="글을 삭제했어요">삭제</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pager"><span>&lt;</span><span class="on">1</span><span>2</span><span>3</span><span>&gt;</span></div>
+</main>
+<div th:replace="~{layout/fragments :: toast}"></div>
+<script th:src="@{/js/devlog.js}"></script>
+</body>
+</html>

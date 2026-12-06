@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!--
+  A-02 작성자 신청 관리
+  - 지금은 화면 프로토타입의 예시 데이터를 그대로 넣은 정적 화면
+  - TODO: API 구현 후 예시 데이터를 서버 데이터(th:each, th:text) 또는 fetch 호출로 바꾸기
+-->
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('작성자 신청 관리')}"></head>
+<body>
+<div class="admin">
+  <nav th:replace="~{layout/fragments :: side('admin-writers')}"></nav>
+  <main class="amain">
+    <h1 style="font-size:26px">작성자 신청 관리</h1>
+    <div class="row" style="margin-bottom:16px"><span class="chip on">대기 3</span><span class="chip">승인</span><span class="chip">반려</span></div>
+    <div class="tbl">
+      <table>
+        <thead>
+          <tr>
+            <th>신청일</th>
+            <th>아이디</th>
+            <th>닉네임</th>
+            <th>신청 사유</th>
+            <th>관리</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>2026.12.03</td>
+            <td>newbie</td>
+            <td>신입최</td>
+            <td>부트캠프에서 배운 Spring 내용을 정리해서 공유하고 싶습니다.</td>
+            <td class="row"><button class="btn s" data-app="0" data-ok="1">승인</button><button class="btn sec s" data-app="0">반려</button></td>
+          </tr>
+          <tr>
+            <td>2026.12.02</td>
+            <td>user1</td>
+            <td>주니어박</td>
+            <td>JPA 학습 기록과 팀 프로젝트 회고를 꾸준히 올리려고 합니다.</td>
+            <td class="row"><button class="btn s" data-app="1" data-ok="1">승인</button><button class="btn sec s" data-app="1">반려</button></td>
+          </tr>
+          <tr>
+            <td>2026.12.01</td>
+            <td>frontkim</td>
+            <td>프론트김</td>
+            <td>React와 TypeScript 실무 팁을 공유하고 싶어요.</td>
+            <td class="row"><button class="btn s" data-app="2" data-ok="1">승인</button><button class="btn sec s" data-app="2">반려</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="mut sm">승인하면 회원의 역할이 USER → WRITER로 바뀝니다.</p>
+  </main>
+</div>
+<div th:replace="~{layout/fragments :: toast}"></div>
+<script th:src="@{/js/devlog.js}"></script>
+</body>
+</html>

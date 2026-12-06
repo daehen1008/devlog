@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!--
+  U-06 로그인·회원가입
+  - 지금은 화면 프로토타입의 예시 데이터를 그대로 넣은 정적 화면
+  - TODO: API 구현 후 예시 데이터를 서버 데이터(th:each, th:text) 또는 fetch 호출로 바꾸기
+-->
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('로그인·회원가입')}"></head>
+<body>
+<header class="hd"><button class="logo" data-go="feed">DevLog</button></header>
+<div class="authbg">
+  <div class="cards">
+    <form class="acard stack" data-form="login">
+      <h1 style="font-size:24px">로그인</h1><label class="field"><span>이메일</span><input class="in" type="email" placeholder="you@example.com" value="writer1@devlog.com"></label><label class="field"><span>비밀번호</span><input class="in" type="password" placeholder="비밀번호 입력" value="password"></label><button class="btn full">로그인</button>
+      <p class="mut sm">정지된 계정은 로그인할 수 없어요.</p>
+    </form>
+    <form class="acard stack" data-form="signup">
+      <h1 style="font-size:24px">회원가입</h1>
+      <div class="row" style="align-items:flex-end;flex-wrap:nowrap"><label class="field" style="flex:1"><span>이메일</span><input class="in" type="email" placeholder="you@example.com"></label><button type="button" class="btn sec" data-act="toast" data-msg="사용 가능한 이메일이에요">중복 확인</button></div><label class="field"><span>비밀번호</span><input class="in" type="password" placeholder="8~20자, 영문·숫자·특수문자"></label><label class="field"><span>비밀번호 확인</span><input class="in" type="password" placeholder="한 번 더 입력"></label>
+      <div class="row" style="align-items:flex-end;flex-wrap:nowrap"><label class="field" style="flex:1"><span>아이디 (블로그 주소)</span><input class="in" placeholder="devlog.com/@아이디"></label><button type="button" class="btn sec" data-act="toast" data-msg="사용 가능한 아이디예요">중복 확인</button></div><label class="field"><span>닉네임</span><input class="in" placeholder="2~20자"></label><button class="btn full">가입하기</button>
+    </form>
+  </div>
+</div>
+<div th:replace="~{layout/fragments :: toast}"></div>
+<script th:src="@{/js/devlog.js}"></script>
+</body>
+</html>

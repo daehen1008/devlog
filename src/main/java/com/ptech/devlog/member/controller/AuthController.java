@@ -1,0 +1,62 @@
+package com.ptech.devlog.member.controller;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.ptech.devlog.global.response.ApiResponse;
+import com.ptech.devlog.member.dto.AuthDto;
+import com.ptech.devlog.member.service.AuthService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+import jakarta.validation.Valid;
+
+import lombok.RequiredArgsConstructor;
+
+/**
+ * 인증 API: 회원가입·로그인 (API-001 ~ 003)
+ * 응답은 모두 ApiResponse(success, code, message, data) 형식
+ *
+ * 구현 방법: 각 메서드의 TODO 줄처럼 서비스 메서드를 만들고 호출 결과를 ApiResponse.ok(...)에 담는다.
+ */
+@Tag(name = "인증", description = "회원가입·로그인 (API-001 ~ 003)")
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AuthService authService;
+
+    @Operation(summary = "[API-001] 회원가입", description = "권한: 전체 · 오류: 400 INVALID_INPUT, 409 DUPLICATE_EMAIL / DUPLICATE_USERNAME")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PostMapping("/signup")
+    public ApiResponse<AuthDto.SignupResponse> signup(
+            @Valid @RequestBody AuthDto.SignupRequest request) {
+        // TODO [API-001] return ApiResponse.ok(authService.signup(request));
+        return ApiResponse.ok(null);
+    }
+
+    @Operation(summary = "[API-002] 로그인", description = "권한: 전체 · JWT 액세스 토큰 발급 (1시간) · 오류: 401 LOGIN_FAILED, 403 ACCOUNT_SUSPENDED")
+    @PostMapping("/login")
+    public ApiResponse<AuthDto.LoginResponse> login(
+            @Valid @RequestBody AuthDto.LoginRequest request) {
+        // TODO [API-002] return ApiResponse.ok(authService.login(request));
+        return ApiResponse.ok(null);
+    }
+
+    @Operation(summary = "[API-003] 이메일·아이디 중복 확인", description = "권한: 전체 · ?email= 또는 ?username= 중 하나")
+    @GetMapping("/availability")
+    public ApiResponse<AuthDto.AvailabilityResponse> checkAvailability(
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String username) {
+        // TODO [API-003] return ApiResponse.ok(authService.checkAvailability(email, username));
+        return ApiResponse.ok(null);
+    }
+}

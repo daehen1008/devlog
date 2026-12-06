@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!--
+  U-01 메인 피드
+  - 지금은 화면 프로토타입의 예시 데이터를 그대로 넣은 정적 화면
+  - TODO: API 구현 후 예시 데이터를 서버 데이터(th:each, th:text) 또는 fetch 호출로 바꾸기
+-->
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('메인 피드')}"></head>
+<body>
+<header th:replace="~{layout/fragments :: header}"></header>
+<main class="wrap">
+  <div class="row sb">
+    <div class="tabs"><button class="tab on" data-sort="latest">최신</button><button class="tab " data-sort="popular">인기</button></div><input class="search" placeholder="제목·요약 검색" value="" data-act="search" aria-label="글 검색">
+  </div>
+  <div class="row" style="margin-top:16px"><button class="chip on" data-cat="전체">전체</button><button class="chip " data-cat="백엔드">백엔드</button><button class="chip " data-cat="프론트엔드">프론트엔드</button><button class="chip " data-cat="DevOps">DevOps</button><button class="chip " data-cat="CS">CS</button><button class="chip " data-cat="AI·데이터">AI·데이터</button><button class="chip " data-cat="커리어·회고">커리어·회고</button></div>
+  <div class="feed">
+    <div>
+      <div class="grid">
+        <article class="card" data-post="1">
+          <div class="thumb">썸네일</div>
+          <div class="cb"><b>JPA N+1 문제, fetch join으로 해결하기</b><span class="mut sm">목록 조회에서 쿼리가 반복해서 나가던 문제를 해결한 과정과 성능 비교 결과를 정리했습니다.</span><span class="mut" style="font-size:12px">2026.12.02 · 3개의 댓글</span></div>
+          <div class="cf"><span><i class="mini"></i>by writer1</span><span>좋아요 12</span></div>
+        </article>
+        <article class="card" data-post="3">
+          <div class="thumb">썸네일</div>
+          <div class="cb"><b>Docker Compose로 로컬 MySQL 띄우기</b><span class="mut sm">목록 조회에서 쿼리가 반복해서 나가던 문제를 해결한 과정과 성능 비교 결과를 정리했습니다.</span><span class="mut" style="font-size:12px">2026.11.30 · 2개의 댓글</span></div>
+          <div class="cf"><span><i class="mini"></i>by writer2</span><span>좋아요 24</span></div>
+        </article>
+        <article class="card" data-post="4">
+          <div class="thumb">썸네일</div>
+          <div class="cb"><b>React Query 캐싱 전략 정리</b><span class="mut sm">목록 조회에서 쿼리가 반복해서 나가던 문제를 해결한 과정과 성능 비교 결과를 정리했습니다.</span><span class="mut" style="font-size:12px">2026.11.29 · 4개의 댓글</span></div>
+          <div class="cf"><span><i class="mini"></i>by frontkim</span><span>좋아요 21</span></div>
+        </article>
+        <article class="card" data-post="6">
+          <div class="thumb">썸네일</div>
+          <div class="cb"><b>쿠버네티스 입문: Pod와 Deployment</b><span class="mut sm">목록 조회에서 쿼리가 반복해서 나가던 문제를 해결한 과정과 성능 비교 결과를 정리했습니다.</span><span class="mut" style="font-size:12px">2026.11.28 · 0개의 댓글</span></div>
+          <div class="cf"><span><i class="mini"></i>by writer2</span><span>좋아요 15</span></div>
+        </article>
+        <article class="card" data-post="7">
+          <div class="thumb">썸네일</div>
+          <div class="cb"><b>트랜잭션 격리 수준 한 번에 이해하기</b><span class="mut sm">목록 조회에서 쿼리가 반복해서 나가던 문제를 해결한 과정과 성능 비교 결과를 정리했습니다.</span><span class="mut" style="font-size:12px">2026.11.27 · 6개의 댓글</span></div>
+          <div class="cf"><span><i class="mini"></i>by writer1</span><span>좋아요 30</span></div>
+        </article>
+        <article class="card" data-post="5">
+          <div class="thumb">썸네일</div>
+          <div class="cb"><b>QueryDSL 동적 쿼리 실전 예제</b><span class="mut sm">목록 조회에서 쿼리가 반복해서 나가던 문제를 해결한 과정과 성능 비교 결과를 정리했습니다.</span><span class="mut" style="font-size:12px">2026.11.25 · 1개의 댓글</span></div>
+          <div class="cf"><span><i class="mini"></i>by writer1</span><span>좋아요 18</span></div>
+        </article>
+        <article class="card" data-post="9">
+          <div class="thumb">썸네일</div>
+          <div class="cb"><b>Redis로 조회수 중복 방지하기</b><span class="mut sm">목록 조회에서 쿼리가 반복해서 나가던 문제를 해결한 과정과 성능 비교 결과를 정리했습니다.</span><span class="mut" style="font-size:12px">2026.11.24 · 1개의 댓글</span></div>
+          <div class="cf"><span><i class="mini"></i>by writer1</span><span>좋아요 11</span></div>
+        </article>
+      </div>
+      <div class="pager"><span>&lt;</span><span class="on">1</span><span>2</span><span>3</span><span>&gt;</span></div>
+    </div>
+    <aside>
+      <h3>인기 태그</h3>
+      <div class="row"><button class="chip " data-tag="spring">#spring</button><button class="chip " data-tag="jpa">#jpa</button><button class="chip " data-tag="docker">#docker</button><button class="chip " data-tag="react">#react</button><button class="chip " data-tag="mysql">#mysql</button><button class="chip " data-tag="kubernetes">#kubernetes</button><button class="chip " data-tag="redis">#redis</button><button class="chip " data-tag="querydsl">#querydsl</button></div>
+    </aside>
+  </div>
+</main>
+<div th:replace="~{layout/fragments :: toast}"></div>
+<script th:src="@{/js/devlog.js}"></script>
+</body>
+</html>

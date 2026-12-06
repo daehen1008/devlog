@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!--
+  공통 조각(fragment) 모음
+  - head(title) : <head> 공통 (CSS, 폰트)
+  - header      : 사용자 화면 상단 헤더
+  - side(active): 관리자 화면 왼쪽 메뉴
+  - toast       : 하단 알림 메시지
+  사용 예) <header th:replace="~{layout/fragments :: header}"></header>
+-->
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<head th:fragment="head(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title th:text="|${title} - DevLog|">DevLog</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+  <link rel="stylesheet" th:href="@{/css/devlog.css}">
+</head>
+
+<body>
+
+  <!--
+    사용자 화면 헤더
+    TODO: JWT 로그인 구현 후 역할에 따라 버튼을 나눠서 보여주기
+      - 비회원: 로그인 버튼
+      - WRITER: 새 글 작성 버튼 + 내 블로그·내 글 관리·작성자 통계 메뉴
+      - ADMIN : 관리자 페이지 메뉴
+    지금은 화면 확인용으로 전부 보여줌
+  -->
+  <header th:fragment="header" class="hd">
+    <button class="logo" data-go="feed">DevLog</button>
+    <div class="hr">
+      <input class="search" placeholder="검색" data-act="hsearch" aria-label="검색">
+      <button class="pill" data-go="write">새 글 작성</button>
+      <button class="pill" data-go="auth">로그인</button>
+      <button class="av" data-act="menu" aria-label="내 메뉴"></button>
+      <div class="menu" id="menu">
+        <button data-go="blog">내 블로그</button>
+        <button data-go="myposts">내 글 관리</button>
+        <button data-go="stats">작성자 통계</button>
+        <button data-go="mypage">마이페이지</button>
+        <button data-go="admin-members">관리자 페이지</button>
+        <button data-act="logout">로그아웃</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 관리자 화면 왼쪽 메뉴: active에 현재 화면 키를 넘기면 해당 메뉴가 강조됨 -->
+  <nav th:fragment="side(active)" class="side">
+    <b>DevLog Admin</b>
+    <button data-go="admin-members" th:classappend="${active == 'admin-members'} ? 'on'">회원 관리</button>
+    <button data-go="admin-writers" th:classappend="${active == 'admin-writers'} ? 'on'">작성자 신청</button>
+    <button data-go="admin-reports" th:classappend="${active == 'admin-reports'} ? 'on'">신고 관리</button>
+    <button data-go="admin-categories" th:classappend="${active == 'admin-categories'} ? 'on'">카테고리 관리</button>
+    <button data-go="feed">사이트로 이동</button>
+  </nav>
+
+  <div th:fragment="toast" class="toast" id="toast"></div>
+
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!--
+  U-04 글쓰기
+  - 지금은 화면 프로토타입의 예시 데이터를 그대로 넣은 정적 화면
+  - TODO: API 구현 후 예시 데이터를 서버 데이터(th:each, th:text) 또는 fetch 호출로 바꾸기
+-->
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('글쓰기')}"></head>
+<body>
+<header class="hd"><button class="logo" data-go="myposts" style="font-size:15px;font-weight:500">← 나가기</button>
+  <div class="row"><button class="btn sec" data-act="draft">임시저장</button><button class="btn" data-act="publish">발행하기</button></div>
+</header>
+<div class="split">
+  <section class="ed stack"><input class="titlein" id="wtitle" placeholder="제목을 입력하세요" aria-label="제목">
+    <div style="width:64px;height:6px;background:var(--btn);border-radius:2px"></div>
+    <div class="row"><span class="chip">#jpa</span><span class="chip">#spring</span><input class="in" style="flex:1;border:0;padding:4px;width:auto" placeholder="태그를 입력하세요 (최대 10개)" aria-label="태그"></div><select class="in" style="width:auto" aria-label="카테고리">
+      <option>카테고리 선택</option>
+      <option>백엔드</option>
+      <option>프론트엔드</option>
+      <option>DevOps</option>
+      <option>CS</option>
+      <option>AI·데이터</option>
+      <option>커리어·회고</option>
+    </select>
+    <div class="row"><span class="badge">H1</span><span class="badge">H2</span><span class="badge">H3</span><span class="badge">B</span><span class="badge">I</span><span class="badge">링크</span><span class="badge">이미지</span><span class="badge">코드</span></div><textarea class="in" id="wbody" style="min-height:220px;font-family:ui-monospace,monospace;font-size:14px" aria-label="본문">## 문제 상황
+게시글 목록을 조회할 때 쿼리가 101번 나가는 문제가 있었다.</textarea><b>썸네일 · 요약</b>
+    <div style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px">
+      <div class="drop">썸네일 업로드</div><textarea class="in" placeholder="요약 (선택, 150자) — 비우면 본문 앞부분으로 자동 생성"></textarea>
+    </div>
+  </section>
+  <section class="pv">
+    <p class="mut sm">미리보기</p>
+    <h1 id="pvt">제목</h1>
+    <pre id="pvb" style="white-space:pre-wrap;font:inherit;color:var(--mut)"></pre>
+    <div class="bar"></div>
+    <div class="bar"></div>
+    <div class="bar" style="width:60%"></div>
+  </section>
+</div>
+<div th:replace="~{layout/fragments :: toast}"></div>
+<script th:src="@{/js/devlog.js}"></script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<!--
+  A-01 회원 관리
+  - 지금은 화면 프로토타입의 예시 데이터를 그대로 넣은 정적 화면
+  - TODO: API 구현 후 예시 데이터를 서버 데이터(th:each, th:text) 또는 fetch 호출로 바꾸기
+-->
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('회원 관리')}"></head>
+<body>
+<div class="admin">
+  <nav th:replace="~{layout/fragments :: side('admin-members')}"></nav>
+  <main class="amain">
+    <h1 style="font-size:26px">회원 관리</h1>
+    <div class="row" style="margin-bottom:16px"><input class="search" placeholder="이메일 · 아이디 · 닉네임" aria-label="회원 검색"><select class="in" style="width:auto">
+        <option>역할: 전체</option>
+        <option>USER</option>
+        <option>WRITER</option>
+        <option>ADMIN</option>
+      </select><select class="in" style="width:auto">
+        <option>상태: 전체</option>
+        <option>정상</option>
+        <option>정지</option>
+      </select><button class="btn">검색</button></div>
+    <div class="tbl">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>이메일</th>
+            <th>아이디</th>
+            <th>닉네임</th>
+            <th>역할</th>
+            <th>상태</th>
+            <th>관리</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>admin@devlog.com</td>
+            <td>admin</td>
+            <td>운영자</td>
+            <td><span class="badge dark">ADMIN</span></td>
+            <td><span class="badge ">정상</span></td>
+            <td><span class="mut">-</span></td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>writer1@devlog.com</td>
+            <td>writer1</td>
+            <td>백엔드김</td>
+            <td><span class="badge ">WRITER</span></td>
+            <td><span class="badge ">정상</span></td>
+            <td><span class="row"><select class="in" style="width:auto;padding:4px 8px;font-size:13px" data-role="1" aria-label="역할 변경">
+                  <option>USER</option>
+                  <option selected>WRITER</option>
+                </select><button class="btn danger s" data-sus="1">정지</button></span></td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>writer2@devlog.com</td>
+            <td>writer2</td>
+            <td>데브옵스이</td>
+            <td><span class="badge ">WRITER</span></td>
+            <td><span class="badge ">정상</span></td>
+            <td><span class="row"><select class="in" style="width:auto;padding:4px 8px;font-size:13px" data-role="2" aria-label="역할 변경">
+                  <option>USER</option>
+                  <option selected>WRITER</option>
+                </select><button class="btn danger s" data-sus="2">정지</button></span></td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>user1@devlog.com</td>
+            <td>user1</td>
+            <td>주니어박</td>
+            <td><span class="badge ">USER</span></td>
+            <td><span class="badge ">정상</span></td>
+            <td><span class="row"><select class="in" style="width:auto;padding:4px 8px;font-size:13px" data-role="3" aria-label="역할 변경">
+                  <option selected>USER</option>
+                  <option>WRITER</option>
+                </select><button class="btn danger s" data-sus="3">정지</button></span></td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>spam99@mail.com</td>
+            <td>spam99</td>
+            <td>광고봇</td>
+            <td><span class="badge ">USER</span></td>
+            <td><span class="badge red">정지</span></td>
+            <td><span class="row"><select class="in" style="width:auto;padding:4px 8px;font-size:13px" data-role="4" aria-label="역할 변경">
+                  <option selected>USER</option>
+                  <option>WRITER</option>
+                </select><button class="btn sec s" data-sus="4">해제</button></span></td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td>newbie@devlog.com</td>
+            <td>newbie</td>
+            <td>신입최</td>
+            <td><span class="badge ">USER</span></td>
+            <td><span class="badge ">정상</span></td>
+            <td><span class="row"><select class="in" style="width:auto;padding:4px 8px;font-size:13px" data-role="5" aria-label="역할 변경">
+                  <option selected>USER</option>
+                  <option>WRITER</option>
+                </select><button class="btn danger s" data-sus="5">정지</button></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager"><span>&lt;</span><span class="on">1</span><span>2</span><span>3</span><span>&gt;</span></div>
+  </main>
+</div>
+<div th:replace="~{layout/fragments :: toast}"></div>
+<script th:src="@{/js/devlog.js}"></script>
+</body>
+</html>

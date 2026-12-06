@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!--
+  U-03 블로그
+  - 지금은 화면 프로토타입의 예시 데이터를 그대로 넣은 정적 화면
+  - TODO: API 구현 후 예시 데이터를 서버 데이터(th:each, th:text) 또는 fetch 호출로 바꾸기
+-->
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('블로그')}"></head>
+<body>
+<header th:replace="~{layout/fragments :: header}"></header>
+<main class="wrap" style="max-width:1000px">
+  <div class="row" style="gap:24px"><i class="mini" style="width:120px;height:120px;margin:0"></i><span>
+      <h1 style="margin:0">백엔드김</h1><span class="mut">@writer1</span>
+      <p style="margin:6px 0 0">Spring과 JPA를 공부하는 백엔드 개발자입니다. 배운 것을 기록합니다.</p>
+    </span></div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:28px 0">
+  <div class="feed" style="grid-template-columns:180px minmax(0,1fr)">
+    <aside>
+      <h3>태그 목록</h3>
+      <div style="padding:4px 0;font-weight:700">전체보기 (4)</div>
+      <div style="padding:4px 0;">spring (3)</div>
+      <div style="padding:4px 0;">jpa (2)</div>
+      <div style="padding:4px 0;">querydsl (1)</div>
+      <div style="padding:4px 0;">redis (1)</div>
+    </aside>
+    <div class="stack">
+      <article style="cursor:pointer;padding-bottom:28px;border-bottom:1px solid var(--line)" data-post="1">
+        <div class="thumb" style="border-radius:8px">썸네일</div>
+        <h2 style="margin:14px 0 6px">JPA N+1 문제, fetch join으로 해결하기</h2>
+        <p class="mut" style="margin:0 0 8px">목록 조회에서 쿼리가 반복해서 나가던 문제를 해결한 과정과 성능 비교 결과를 정리했습니다.</p>
+        <div class="row"><span class="chip">#jpa</span><span class="chip">#spring</span></div>
+        <p class="mut sm">2026.12.02 · 3개의 댓글 · 좋아요 12</p>
+      </article>
+      <article style="cursor:pointer;padding-bottom:28px;border-bottom:1px solid var(--line)" data-post="5">
+        <div class="thumb" style="border-radius:8px">썸네일</div>
+        <h2 style="margin:14px 0 6px">QueryDSL 동적 쿼리 실전 예제</h2>
+        <p class="mut" style="margin:0 0 8px">목록 조회에서 쿼리가 반복해서 나가던 문제를 해결한 과정과 성능 비교 결과를 정리했습니다.</p>
+        <div class="row"><span class="chip">#querydsl</span><span class="chip">#jpa</span></div>
+        <p class="mut sm">2026.11.25 · 1개의 댓글 · 좋아요 18</p>
+      </article>
+      <article style="cursor:pointer;padding-bottom:28px;border-bottom:1px solid var(--line)" data-post="7">
+        <div class="thumb" style="border-radius:8px">썸네일</div>
+        <h2 style="margin:14px 0 6px">트랜잭션 격리 수준 한 번에 이해하기</h2>
+        <p class="mut" style="margin:0 0 8px">목록 조회에서 쿼리가 반복해서 나가던 문제를 해결한 과정과 성능 비교 결과를 정리했습니다.</p>
+        <div class="row"><span class="chip">#mysql</span><span class="chip">#db</span></div>
+        <p class="mut sm">2026.11.27 · 6개의 댓글 · 좋아요 30</p>
+      </article>
+      <article style="cursor:pointer;padding-bottom:28px;border-bottom:1px solid var(--line)" data-post="9">
+        <div class="thumb" style="border-radius:8px">썸네일</div>
+        <h2 style="margin:14px 0 6px">Redis로 조회수 중복 방지하기</h2>
+        <p class="mut" style="margin:0 0 8px">목록 조회에서 쿼리가 반복해서 나가던 문제를 해결한 과정과 성능 비교 결과를 정리했습니다.</p>
+        <div class="row"><span class="chip">#redis</span><span class="chip">#spring</span></div>
+        <p class="mut sm">2026.11.24 · 1개의 댓글 · 좋아요 11</p>
+      </article>
+    </div>
+  </div>
+</main>
+<div th:replace="~{layout/fragments :: toast}"></div>
+<script th:src="@{/js/devlog.js}"></script>
+</body>
+</html>
