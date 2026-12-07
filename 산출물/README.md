@@ -326,6 +326,6 @@ return ApiResponse.ok(null);
 | 이름 | 역할 | GitHub |
 |---|---|---|
 | 김대현 | 팀장 | [@daehen1008](https://github.com/daehen1008) |
-| 김재익 | 부팀장 | [@md_xcstasy] |
+| 김재익 | 부팀장 | [@md_xcstasy](https://github.com/kji501282) |
 | 이창호 | 팀원 | [@ideun._.](https://github.com/ideun77) |
 | 김재원 | 팀원 | [@link9205] |
