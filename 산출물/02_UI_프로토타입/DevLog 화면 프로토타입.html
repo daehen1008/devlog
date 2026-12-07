@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DevLog 화면 프로토타입</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* VOICE: 팀 발표용 클릭 프로토타입, 와이어프레임의 담백한 회색 톤 그대로
+   IDEA: 피그마 와이어프레임을 실제로 눌러 보는 시연판
+   PICTURE: 각 화면 자체 (피드 카드 그리드, 글 상세, 관리 표)
+   COLOUR and TYPE: 회색 계열 + 진회색 버튼 하나, Noto Sans KR
+   LAYOUT: 상단 시연 바(화면·역할 선택) 아래에 실제 화면 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141517);--ink:light-dark(#111827,#e5e7eb);--mut:light-dark(#6b7280,#9ca3af);--line:light-dark(#e5e7eb,#2b2f34);--soft:light-dark(#f3f4f6,#1f2226);--soft2:light-dark(#f9fafb,#191b1e);--thumb:light-dark(#d1d5db,#30353b);--btn:light-dark(#374151,#e5e7eb);--btnInk:light-dark(#ffffff,#111827);--red:light-dark(#dc2626,#f87171);--redbg:light-dark(#fee2e2,#3a1d1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+.proto{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px max(3vw,12px);background:var(--soft);border-bottom:1px solid var(--line);font-size:13px}
+.proto b{font-weight:700}.proto label{display:flex;gap:6px;align-items:center}
+.proto select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);min-height:36px}
+.roles{display:flex;gap:4px;flex-wrap:wrap}
+.roles button{border:1px solid var(--line);background:var(--bg);border-radius:16px;padding:5px 12px;cursor:pointer;min-height:32px}
+.roles button.on{background:var(--btn);color:var(--btnInk);border-color:var(--btn)}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-size:22px;font-weight:700;cursor:pointer;background:none;border:0;padding:0}
+.hr{display:flex;gap:10px;align-items:center;position:relative}
+.pill{border:1px solid var(--ink);background:none;border-radius:16px;padding:5px 14px;cursor:pointer;font-size:13px;font-weight:500;min-height:34px}
+.av{width:34px;height:34px;border-radius:50%;background:var(--thumb);border:0;cursor:pointer;flex:none}
+.menu{position:absolute;right:0;top:44px;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0/.12);min-width:180px;padding:6px;display:none;z-index:10}
+.menu.open{display:block}.menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:6px;cursor:pointer}
+.menu button:hover{background:var(--soft)}
+.wrap{max-width:1200px;margin:0 auto;padding:28px max(4vw,16px) 64px}
+.narrow{max-width:768px}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:0 0 12px;text-wrap:balance}
+h2{font-size:22px;margin:28px 0 12px}h3{font-size:17px;margin:0 0 12px}
+.mut{color:var(--mut)}.sm{font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sb{justify-content:space-between}
+.chip{border:0;background:var(--soft);border-radius:16px;padding:5px 12px;font-size:13px;font-weight:500;cursor:pointer;min-height:32px}
+.chip.on{background:var(--btn);color:var(--btnInk)}
+.badge{display:inline-block;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:500;background:var(--soft)}
+.badge.dark{background:var(--btn);color:var(--btnInk)}.badge.red{background:var(--redbg);color:var(--red)}
+.btn{border:1px solid var(--btn);background:var(--btn);color:var(--btnInk);border-radius:6px;padding:8px 16px;font-weight:500;cursor:pointer;min-height:40px}
+.btn.sec{background:var(--bg);color:var(--ink);border-color:var(--mut)}
+.btn.danger{background:var(--bg);color:var(--red);border-color:var(--red)}
+.btn.s{padding:4px 10px;min-height:32px;font-size:13px}
+.btn.full{width:100%}
+.tabs{display:flex;gap:22px;align-items:center}
+.tab{background:none;border:0;padding:4px 0;font-size:17px;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent}
+.tab.on{color:var(--ink);font-weight:700;border-color:var(--ink)}
+.search{border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:var(--bg);width:min(280px,100%);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:24px}
+.feed{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:28px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;background:var(--bg);display:flex;flex-direction:column;transition:transform .15s}
+.card:hover{transform:translateY(-3px)}
+.thumb{background:var(--thumb);aspect-ratio:16/8.4;display:grid;place-items:center;color:var(--mut);font-size:12px}
+.cb{padding:14px 16px;display:grid;gap:6px;flex:1}.cb b{font-size:16px;line-height:1.35}
+.cf{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-top:1px solid var(--soft);font-size:12px}
+.mini{width:22px;height:22px;border-radius:50%;background:var(--thumb);display:inline-block;vertical-align:middle;margin-right:6px}
+.bar{height:12px;border-radius:4px;background:var(--line);margin:8px 0}
+.code{background:var(--soft);border-radius:8px;padding:16px;font-size:13px;color:var(--mut);min-height:120px;margin:12px 0}
+.box{border:1px solid var(--line);border-radius:8px;padding:22px}
+.stack>*+*{margin-top:16px}
+.field{display:grid;gap:6px}.field span{font-size:13px;font-weight:500}
+input.in,textarea.in,select.in{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--bg);font-size:16px;width:100%}
+textarea.in{min-height:90px;resize:vertical}
+.cm{padding:14px 0;border-bottom:1px solid var(--line)}
+.cm.reply{margin-left:40px;padding:14px 18px;background:var(--soft2);border-radius:6px;border:0;margin-top:8px}
+.link{background:none;border:0;padding:0;color:var(--mut);cursor:pointer;font-size:13px}
+.link.red{color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{background:var(--soft2);color:var(--mut);font-weight:500;font-size:13px}
+.tbl{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.pager{display:flex;gap:6px;justify-content:center;margin-top:20px}
+.pager span{border:1px solid var(--line);border-radius:4px;padding:4px 11px;font-size:13px}.pager span.on{background:var(--btn);color:var(--btnInk);border-color:var(--btn)}
+.admin{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 53px)}
+.side{background:var(--soft);padding:22px 14px;display:flex;flex-direction:column;gap:4px}
+.side b{font-size:17px;margin-bottom:14px;padding:0 10px}
+.side button{text-align:left;background:none;border:0;padding:10px 12px;border-radius:6px;cursor:pointer}
+.side button.on{background:var(--line);font-weight:700}
+.amain{padding:32px clamp(16px,3vw,40px)}
+.split{display:grid;grid-template-columns:1fr 1fr;min-height:calc(100vh - 53px)}
+.ed{padding:32px 40px}.pv{padding:32px 40px;background:var(--soft2)}
+.titlein{border:0;font-size:32px;font-weight:700;width:100%;background:none;outline:none}
+.drop{border:1px dashed var(--mut);border-radius:6px;display:grid;place-items:center;color:var(--mut);font-size:13px;min-height:110px;cursor:pointer}
+.authbg{background:var(--soft2);min-height:calc(100vh - 53px)}
+.cards{display:flex;gap:40px;justify-content:center;flex-wrap:wrap;padding:60px 16px}
+.acard{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:30px;width:min(420px,100%)}
+.stat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat div{border:1px solid var(--line);border-radius:8px;padding:14px}.stat strong{display:block;font-size:clamp(20px,3vw,28px)}
+.chart{display:flex;align-items:flex-end;gap:10px;height:200px;padding-top:10px;border-bottom:1px solid var(--line)}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.col i{display:block;width:100%;max-width:44px;background:var(--btn);border-radius:4px 4px 0 0}
+.col small{font-size:12px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--btn);color:var(--btnInk);padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.show{opacity:1}
+.empty{padding:40px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:8px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+@media(max-width:900px){.feed{grid-template-columns:1fr}.split{grid-template-columns:1fr}.admin{grid-template-columns:1fr}.side{flex-direction:row;flex-wrap:wrap}.side b{width:100%;margin-bottom:4px}.stat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.tbl{overflow-x:auto}table{font-size:13px;min-width:640px}.cm.reply{margin-left:16px}.ed,.pv{padding:24px 16px}}
+</style>
+</head>
+<body>
+<div class="proto">
+  <b>DevLog 프로토타입</b>
+  <label>화면 <select id="jump" aria-label="화면 이동"></select></label>
+  <span class="row"><span class="mut">역할</span><span class="roles" id="roles"></span></span>
+  <span class="mut">와이어프레임 기준 · 예시 데이터</span>
+</div>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const SCREENS=[['feed','U-01 메인 피드'],['post','U-02 글 상세'],['blog','U-03 블로그 페이지'],['write','U-04 글쓰기'],['myposts','U-05 내 글 관리'],['auth','U-06 로그인·회원가입'],['mypage','U-07 마이페이지'],['stats','U-08 작성자 통계'],['admin-members','A-01 회원 관리'],['admin-writers','A-02 작성자 신청'],['admin-reports','A-03 신고 관리'],['admin-categories','A-04 카테고리 관리']];
+const ROLES=[['guest','비회원'],['user','일반 회원'],['writer','작성자'],['admin','관리자']];
+const ME={guest:null,user:{u:'user1',n:'주니어박'},writer:{u:'writer1',n:'백엔드김'},admin:{u:'admin',n:'운영자'}};
+let CATS=[{n:'백엔드',s:'backend',c:42,on:1},{n:'프론트엔드',s:'frontend',c:18,on:1},{n:'DevOps',s:'devops',c:9,on:1},{n:'CS',s:'cs',c:7,on:1},{n:'AI·데이터',s:'ai-data',c:4,on:1},{n:'커리어·회고',s:'career',c:11,on:1},{n:'기타',s:'etc',c:0,on:0}];
+const POSTS=[
+ {id:1,t:'JPA N+1 문제, fetch join으로 해결하기',c:'백엔드',tags:['jpa','spring'],a:'writer1',an:'백엔드김',l:12,cm:3,v:240,d:'2026.12.02',st:'발행'},
+ {id:2,t:'Spring Security JWT 필터 직접 만들기',c:'백엔드',tags:['spring','security'],a:'writer1',an:'백엔드김',l:27,cm:5,v:410,d:'2026.12.01',st:'임시저장'},
+ {id:3,t:'Docker Compose로 로컬 MySQL 띄우기',c:'DevOps',tags:['docker','mysql'],a:'writer2',an:'데브옵스이',l:24,cm:2,v:318,d:'2026.11.30',st:'발행'},
+ {id:4,t:'React Query 캐싱 전략 정리',c:'프론트엔드',tags:['react'],a:'frontkim',an:'프론트김',l:21,cm:4,v:290,d:'2026.11.29',st:'발행'},
+ {id:5,t:'QueryDSL 동적 쿼리 실전 예제',c:'백엔드',tags:['querydsl','jpa'],a:'writer1',an:'백엔드김',l:18,cm:1,v:132,d:'2026.11.25',st:'발행'},
+ {id:6,t:'쿠버네티스 입문: Pod와 Deployment',c:'DevOps',tags:['kubernetes'],a:'writer2',an:'데브옵스이',l:15,cm:0,v:205,d:'2026.11.28',st:'발행'},
+ {id:7,t:'트랜잭션 격리 수준 한 번에 이해하기',c:'CS',tags:['mysql','db'],a:'writer1',an:'백엔드김',l:30,cm:6,v:512,d:'2026.11.27',st:'발행'},
+ {id:8,t:'첫 백엔드 팀 프로젝트 회고',c:'커리어·회고',tags:['회고'],a:'writer2',an:'데브옵스이',l:9,cm:2,v:98,d:'2026.11.26',st:'비공개'},
+ {id:9,t:'Redis로 조회수 중복 방지하기',c:'백엔드',tags:['redis','spring'],a:'writer1',an:'백엔드김',l:11,cm:1,v:150,d:'2026.11.24',st:'발행'}];
+const SUM='목록 조회에서 쿼리가 반복해서 나가던 문제를 해결한 과정과 성능 비교 결과를 정리했습니다.';
+let state={role:'writer',sort:'latest',cat:'전체',tag:null,q:'',post:1,liked:{},bm:{},comments:[{id:1,n:'주니어박',u:'user1',d:'2026.12.02 22:00',t:'fetch join이랑 페이징 같이 쓰면 경고 뜨던데 어떻게 하셨나요?',r:[{id:2,n:'백엔드김',u:'writer1',d:'2026.12.02 22:15',t:'컬렉션은 @BatchSize로 바꿨어요!'}]},{id:3,deleted:true,d:'2026.12.03 09:10',r:[]}],
+ apps:[['2026.12.03','newbie','신입최','부트캠프에서 배운 Spring 내용을 정리해서 공유하고 싶습니다.'],['2026.12.02','user1','주니어박','JPA 학습 기록과 팀 프로젝트 회고를 꾸준히 올리려고 합니다.'],['2026.12.01','frontkim','프론트김','React와 TypeScript 실무 팁을 공유하고 싶어요.']],
+ reports:[['2026.12.03','댓글','홍보 링크 → http://...','스팸·홍보',3,'user1'],['2026.12.03','글','내 블로그 구독하면 쿠폰 드려요','스팸·홍보',5,'writer2'],['2026.12.02','댓글','이런 글은 왜 쓰는 거예요?','욕설·비방',1,'writer1'],['2026.12.01','글','다른 블로그 글을 그대로 옮긴 것 같습니다','저작권',2,'user1']],
+ members:[[1,'admin@devlog.com','admin','운영자','ADMIN','정상'],[2,'writer1@devlog.com','writer1','백엔드김','WRITER','정상'],[3,'writer2@devlog.com','writer2','데브옵스이','WRITER','정상'],[4,'user1@devlog.com','user1','주니어박','USER','정상'],[5,'spam99@mail.com','spam99','광고봇','USER','정지'],[6,'newbie@devlog.com','newbie','신입최','USER','정상']],
+ applied:false,period:'week'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const me=()=>ME[state.role];
+const isW=()=>state.role==='writer',isA=()=>state.role==='admin',logged=()=>state.role!=='guest';
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),1800)}
+function go(h){if(location.hash==='#'+h)render();else location.hash=h}
+function header(){
+ const m=me();let right='<input class="search" placeholder="검색" data-act="hsearch" aria-label="검색">';
+ if(isW())right+='<button class="pill" data-go="write">새 글 작성</button>';
+ if(m){right+=`<button class="av" data-act="menu" aria-label="내 메뉴"></button><div class="menu" id="menu">${isW()?'<button data-go="blog">내 블로그</button><button data-go="myposts">내 글 관리</button><button data-go="stats">작성자 통계</button>':''}<button data-go="mypage">마이페이지</button>${isA()?'<button data-go="admin-members">관리자 페이지</button>':''}<button data-act="logout">로그아웃</button></div>`}
+ else right+='<button class="pill" data-go="auth">로그인</button>';
+ return `<header class="hd"><button class="logo" data-go="feed">DevLog</button><div class="hr">${right}</div></header>`}
+function card(p){return `<article class="card" data-post="${p.id}"><div class="thumb">썸네일</div><div class="cb"><b>${esc(p.t)}</b><span class="mut sm">${SUM}</span><span class="mut" style="font-size:12px">${p.d} · ${p.cm}개의 댓글</span></div><div class="cf"><span><i class="mini"></i>by ${p.a}</span><span>좋아요 ${p.l+(state.liked[p.id]?1:0)}</span></div></article>`}
+function visible(){return POSTS.filter(p=>p.st==='발행')}
+function pager(){return '<div class="pager"><span>&lt;</span><span class="on">1</span><span>2</span><span>3</span><span>&gt;</span></div>'}
+const V={};
+V.feed=()=>{let ps=visible();if(state.cat!=='전체')ps=ps.filter(p=>p.c===state.cat);if(state.tag)ps=ps.filter(p=>p.tags.includes(state.tag));if(state.q)ps=ps.filter(p=>p.t.toLowerCase().includes(state.q.toLowerCase()));
+ ps=[...ps].sort((a,b)=>state.sort==='latest'?b.d.localeCompare(a.d):b.l-a.l);
+ const tags=['spring','jpa','docker','react','mysql','kubernetes','redis','querydsl'];
+ return header()+`<main class="wrap"><div class="row sb"><div class="tabs"><button class="tab ${state.sort==='latest'?'on':''}" data-sort="latest">최신</button><button class="tab ${state.sort==='popular'?'on':''}" data-sort="popular">인기</button>${state.sort==='popular'?'<select class="in" style="width:auto;padding:4px 8px;font-size:13px" aria-label="기간"><option>이번 주</option><option>이번 달</option><option>전체</option></select>':''}</div><input class="search" placeholder="제목·요약 검색" value="${esc(state.q)}" data-act="search" aria-label="글 검색"></div>
+ <div class="row" style="margin-top:16px">${['전체',...CATS.filter(c=>c.on).map(c=>c.n)].map(c=>`<button class="chip ${state.cat===c?'on':''}" data-cat="${c}">${c}</button>`).join('')}${state.tag?`<button class="chip on" data-tag="">#${state.tag} ✕</button>`:''}</div>
+ <div class="feed"><div>${ps.length?`<div class="grid">${ps.map(card).join('')}</div>`:'<div class="empty">조건에 맞는 글이 없어요.</div>'}${pager()}</div><aside><h3>인기 태그</h3><div class="row">${tags.map(t=>`<button class="chip ${state.tag===t?'on':''}" data-tag="${t}">#${t}</button>`).join('')}</div></aside></div></main>`};
+V.post=()=>{const p=POSTS.find(x=>x.id===state.post)||POSTS[0];const own=me()&&me().u===p.a;const liked=state.liked[p.id],bm=state.bm[p.id];
+ const rel=visible().filter(x=>x.c===p.c&&x.id!==p.id).slice(0,2);
+ const cm=c=>c.deleted?`<div class="cm"><span class="mut">삭제된 댓글입니다.</span> <span class="mut sm">· ${c.d}</span></div>`:`<div class="cm"><div class="row sb"><span class="row"><i class="mini" style="width:30px;height:30px"></i><span><b class="sm">${esc(c.n)}</b><br><span class="mut" style="font-size:12px">${c.d}</span></span></span><span class="row">${logged()?`<button class="link" data-act="reply" data-id="${c.id}">답글 달기</button><button class="link" data-act="report">신고</button>`:''}${me()&&(me().u===c.u||own||isA())?`<button class="link red" data-act="delcm" data-id="${c.id}">삭제</button>`:''}</span></div><p style="margin:8px 0 0">${esc(c.t)}</p>${(c.r||[]).map(r=>`<div class="cm reply"><div class="row sb"><b class="sm">${esc(r.n)} <span class="mut" style="font-weight:400;font-size:12px">${r.d}</span></b>${me()&&(me().u===r.u||isA())?'<button class="link red" data-act="toast" data-msg="댓글을 삭제했어요">삭제</button>':''}</div><p style="margin:6px 0 0">${esc(r.t)}</p></div>`).join('')}</div>`;
+ return header()+`<main class="wrap narrow"><h1>${esc(p.t)}</h1><div class="row sb"><span><b>${p.an}</b> <span class="mut">· ${p.d} · 조회 ${p.v}</span></span>${own?'<span class="row"><button class="link" data-go="stats">통계</button><button class="link" data-go="write">수정</button><button class="link" data-act="toast" data-msg="비공개로 전환했어요">비공개 전환</button><button class="link red" data-act="toast" data-msg="글을 삭제했어요">삭제</button></span>':''}</div>
+ <div class="row" style="margin:14px 0"><span class="badge dark">${p.c}</span>${p.tags.map(t=>`<button class="chip" data-tag="${t}" data-to="feed">#${t}</button>`).join('')}</div>
+ <div class="row"><button class="btn sec" data-act="like">${liked?'좋아요 취소':'좋아요'} ${p.l+(liked?1:0)}</button><button class="btn sec" data-act="bm">${bm?'북마크됨':'북마크'}</button>${logged()&&!own?'<button class="btn sec" data-act="report">신고</button>':''}</div>
+ <div class="thumb" style="margin:24px 0;border-radius:8px">썸네일</div><h2>문제 상황</h2><div class="bar"></div><div class="bar"></div><div class="bar" style="width:60%"></div><div class="code">코드 블록 영역</div><h2>해결 방법</h2><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar" style="width:60%"></div>
+ <div class="box row" style="margin:32px 0;background:var(--soft2);border:0;gap:16px;cursor:pointer" data-go="blog"><i class="mini" style="width:60px;height:60px;margin:0"></i><span><b>${p.an}</b><br><span class="mut">Spring과 JPA를 공부하는 백엔드 개발자입니다.</span></span></div>
+ <h3>${state.comments.length}개의 댓글</h3>${logged()?'<textarea class="in" id="cmtxt" placeholder="댓글을 작성하세요"></textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" data-act="addcm">댓글 작성</button></div>':'<div class="empty">댓글을 쓰려면 <button class="link" data-go="auth" style="text-decoration:underline">로그인</button>하세요.</div>'}
+ ${state.comments.map(cm).join('')}${rel.length?`<h2>같은 카테고리의 글</h2><div class="grid">${rel.map(card).join('')}</div>`:''}</main>`};
+V.blog=()=>{const mine=POSTS.filter(p=>p.a==='writer1'&&p.st==='발행');
+ return header()+`<main class="wrap" style="max-width:1000px"><div class="row" style="gap:24px"><i class="mini" style="width:120px;height:120px;margin:0"></i><span><h1 style="margin:0">백엔드김</h1><span class="mut">@writer1</span><p style="margin:6px 0 0">Spring과 JPA를 공부하는 백엔드 개발자입니다. 배운 것을 기록합니다.</p></span></div><hr style="border:0;border-top:1px solid var(--line);margin:28px 0">
+ <div class="feed" style="grid-template-columns:180px minmax(0,1fr)"><aside><h3>태그 목록</h3>${[['전체보기',mine.length],['spring',3],['jpa',2],['querydsl',1],['redis',1]].map(([n,c],i)=>`<div style="padding:4px 0;${i?'':'font-weight:700'}">${n} (${c})</div>`).join('')}</aside><div class="stack">${mine.map(p=>`<article style="cursor:pointer;padding-bottom:28px;border-bottom:1px solid var(--line)" data-post="${p.id}"><div class="thumb" style="border-radius:8px">썸네일</div><h2 style="margin:14px 0 6px">${esc(p.t)}</h2><p class="mut" style="margin:0 0 8px">${SUM}</p><div class="row">${p.tags.map(t=>`<span class="chip">#${t}</span>`).join('')}</div><p class="mut sm">${p.d} · ${p.cm}개의 댓글 · 좋아요 ${p.l}</p></article>`).join('')}</div></div></main>`};
+V.write=()=>{if(!isW())return gate('글쓰기는 작성자만 할 수 있어요.','작성자 신청은 마이페이지에서 할 수 있어요.');
+ return `<header class="hd"><button class="logo" data-go="myposts" style="font-size:15px;font-weight:500">← 나가기</button><div class="row"><button class="btn sec" data-act="draft">임시저장</button><button class="btn" data-act="publish">발행하기</button></div></header><div class="split"><section class="ed stack"><input class="titlein" id="wtitle" placeholder="제목을 입력하세요" aria-label="제목"><div style="width:64px;height:6px;background:var(--btn);border-radius:2px"></div><div class="row"><span class="chip">#jpa</span><span class="chip">#spring</span><input class="in" style="flex:1;border:0;padding:4px;width:auto" placeholder="태그를 입력하세요 (최대 10개)" aria-label="태그"></div><select class="in" style="width:auto" aria-label="카테고리"><option>카테고리 선택</option>${CATS.filter(c=>c.on).map(c=>`<option>${c.n}</option>`).join('')}</select><div class="row">${['H1','H2','H3','B','I','링크','이미지','코드'].map(x=>`<span class="badge">${x}</span>`).join('')}</div><textarea class="in" id="wbody" style="min-height:220px;font-family:ui-monospace,monospace;font-size:14px" aria-label="본문">## 문제 상황
+게시글 목록을 조회할 때 쿼리가 101번 나가는 문제가 있었다.</textarea><b>썸네일 · 요약</b><div style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px"><div class="drop">썸네일 업로드</div><textarea class="in" placeholder="요약 (선택, 150자) — 비우면 본문 앞부분으로 자동 생성"></textarea></div></section><section class="pv"><p class="mut sm">미리보기</p><h1 id="pvt">제목</h1><pre id="pvb" style="white-space:pre-wrap;font:inherit;color:var(--mut)"></pre><div class="bar"></div><div class="bar"></div><div class="bar" style="width:60%"></div></section></div>`};
+V.myposts=()=>{if(!isW())return gate('내 글 관리는 작성자만 볼 수 있어요.');
+ const mine=POSTS.filter(p=>p.a==='writer1');const f=state.mf||'전체';const list=f==='전체'?mine:mine.filter(p=>p.st===f);
+ const bd=s=>`<span class="badge ${s==='발행'?'dark':''}">${s}</span>`;
+ return header()+`<main class="wrap" style="max-width:1000px"><h1>내 글 관리</h1><div class="row" style="margin-bottom:16px">${['전체','발행','임시저장','비공개'].map(s=>`<button class="chip ${f===s?'on':''}" data-mf="${s}">${s} ${s==='전체'?mine.length:mine.filter(p=>p.st===s).length}</button>`).join('')}</div>
+ <div class="tbl"><table><thead><tr><th>제목</th><th>상태</th><th>카테고리</th><th>조회</th><th>좋아요</th><th>수정일</th><th>관리</th></tr></thead><tbody>${list.map(p=>`<tr><td><button class="link" style="color:var(--ink);font-size:14px;text-align:left" data-post="${p.id}">${esc(p.t)}</button></td><td>${bd(p.st)}</td><td>${p.c}</td><td>${p.st==='임시저장'?'-':p.v}</td><td>${p.st==='임시저장'?'-':p.l}</td><td>${p.d}</td><td class="row"><button class="link" data-go="write">수정</button>${p.st==='발행'?`<button class="link" data-st="${p.id}" data-to="비공개">비공개</button>`:`<button class="link" data-st="${p.id}" data-to="발행">${p.st==='임시저장'?'발행':'공개'}</button>`}<button class="link red" data-act="toast" data-msg="글을 삭제했어요">삭제</button></td></tr>`).join('')||'<tr><td colspan="7" class="mut">글이 없어요.</td></tr>'}</tbody></table></div>${pager()}</main>`};
+V.auth=()=>`<header class="hd"><button class="logo" data-go="feed">DevLog</button></header><div class="authbg"><div class="cards"><form class="acard stack" data-form="login"><h1 style="font-size:24px">로그인</h1><label class="field"><span>이메일</span><input class="in" type="email" placeholder="you@example.com" value="writer1@devlog.com"></label><label class="field"><span>비밀번호</span><input class="in" type="password" placeholder="비밀번호 입력" value="password"></label><button class="btn full">로그인</button><p class="mut sm">정지된 계정은 로그인할 수 없어요.</p></form>
+ <form class="acard stack" data-form="signup"><h1 style="font-size:24px">회원가입</h1><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><label class="field" style="flex:1"><span>이메일</span><input class="in" type="email" placeholder="you@example.com"></label><button type="button" class="btn sec" data-act="toast" data-msg="사용 가능한 이메일이에요">중복 확인</button></div><label class="field"><span>비밀번호</span><input class="in" type="password" placeholder="8~20자, 영문·숫자·특수문자"></label><label class="field"><span>비밀번호 확인</span><input class="in" type="password" placeholder="한 번 더 입력"></label><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><label class="field" style="flex:1"><span>아이디 (블로그 주소)</span><input class="in" placeholder="devlog.com/@아이디"></label><button type="button" class="btn sec" data-act="toast" data-msg="사용 가능한 아이디예요">중복 확인</button></div><label class="field"><span>닉네임</span><input class="in" placeholder="2~20자"></label><button class="btn full">가입하기</button></form></div></div>`;
+V.mypage=()=>{if(!logged())return gate('로그인이 필요해요.');const m=me();
+ const sec=(t,b)=>`<section class="box stack"><h3>${t}</h3>${b}</section>`;
+ const right=b=>`<div class="row" style="justify-content:flex-end">${b}</div>`;
+ const wa=state.role==='user'?sec('작성자 신청',`<div class="row"><span class="mut">현재 상태</span><span class="badge">${state.applied?'대기 중':'신청 전'}</span></div>${state.applied?'<p class="mut sm">관리자가 승인하면 글쓰기 메뉴가 열립니다.</p>':`<textarea class="in" placeholder="신청 사유를 입력하세요 (500자 이하)"></textarea>${right('<button class="btn" data-act="apply">작성자 신청</button>')}`}`):'';
+ return header()+`<main class="wrap narrow stack"><h1>마이페이지</h1>${sec('프로필',`<div class="row" style="gap:16px"><i class="mini" style="width:88px;height:88px;margin:0"></i><span class="stack" style="display:grid;gap:6px"><button class="btn sec s">이미지 업로드</button><button class="link">이미지 제거</button></span></div><label class="field"><span>닉네임</span><input class="in" value="${m.n}"></label><label class="field"><span>소개글</span><input class="in" value="Spring과 JPA를 공부하는 백엔드 개발자입니다."></label><label class="field"><span>이메일 (변경 불가)</span><input class="in" value="${m.u}@devlog.com" disabled></label>${right('<button class="btn" data-act="toast" data-msg="저장했어요">저장</button>')}`)}
+ ${sec('비밀번호 변경','<label class="field"><span>현재 비밀번호</span><input class="in" type="password"></label><label class="field"><span>새 비밀번호</span><input class="in" type="password" placeholder="8~20자"></label>'+right('<button class="btn" data-act="toast" data-msg="비밀번호를 변경했어요">변경</button>'))}${wa}
+ ${sec('북마크한 글',POSTS.filter(p=>state.bm[p.id]).concat(Object.keys(state.bm).length?[]:[POSTS[0],POSTS[5],POSTS[6]]).map(p=>`<div class="row sb"><button class="link" style="color:var(--ink);text-align:left;font-size:15px" data-post="${p.id}"><b>${esc(p.t)}</b><br><span class="mut sm">${p.an} · ${p.d}</span></button><button class="link" data-act="toast" data-msg="북마크를 해제했어요">북마크 해제</button></div>`).join(''))}
+ ${sec('회원 탈퇴','<p class="mut" style="margin:0">탈퇴해도 작성한 글은 남고, 작성자는 \'탈퇴한 사용자\'로 표시됩니다.</p><div><button class="btn danger" data-act="toast" data-msg="탈퇴 확인 단계가 여기에 들어가요">회원 탈퇴</button></div>')}</main>`};
+V.stats=()=>{if(!isW())return gate('작성자 통계는 작성자만 볼 수 있어요.');
+ const wk=state.period==='week';const days=wk?['11/27','11/28','11/29','11/30','12/1','12/2','12/3']:['1주','2주','3주','4주'];const vals=wk?[120,0,85,140,210,330,355]:[640,820,910,1240];const mx=Math.max(...vals);
+ const top=POSTS.filter(p=>p.a==='writer1'&&p.st==='발행').sort((a,b)=>b.v-a.v).slice(0,5);
+ return header()+`<main class="wrap" style="max-width:1000px"><div class="row sb"><h1>작성자 통계</h1><div class="row"><button class="chip ${wk?'on':''}" data-period="week">최근 7일</button><button class="chip ${wk?'':'on'}" data-period="month">최근 30일</button></div></div>
+ <div class="stat" style="margin:16px 0 28px">${[['발행 글',8],['조회수',wk?'1,240':'3,610'],['좋아요',wk?96:281],['댓글',wk?31:88]].map(([k,v])=>`<div><span class="mut sm">${k}</span><strong>${v}</strong></div>`).join('')}</div>
+ <h3>${wk?'일자별':'주별'} 조회수</h3><div class="chart" role="img" aria-label="조회수 추이">${vals.map((v,i)=>`<div class="col"><small>${v}</small><i style="height:${Math.max(2,v/mx*150)}px"></i><small>${days[i]}</small></div>`).join('')}</div>
+ <h2>조회수 상위 글</h2><div class="tbl"><table><thead><tr><th>순위</th><th>제목</th><th style="text-align:right">조회</th><th style="text-align:right">좋아요</th></tr></thead><tbody>${top.map((p,i)=>`<tr><td>${i+1}</td><td><button class="link" style="color:var(--ink);font-size:14px;text-align:left" data-post="${p.id}">${esc(p.t)}</button></td><td style="text-align:right">${p.v}</td><td style="text-align:right">${p.l}</td></tr>`).join('')}</tbody></table></div><p class="mut sm">예시 수치예요. 본인 조회는 집계하지 않아요.</p></main>`};
+function adminWrap(key,title,body){if(!isA())return gate('관리자 페이지는 관리자만 들어갈 수 있어요.');
+ const items=[['admin-members','회원 관리'],['admin-writers','작성자 신청'],['admin-reports','신고 관리'],['admin-categories','카테고리 관리'],['feed','사이트로 이동']];
+ return `<div class="admin"><nav class="side"><b>DevLog Admin</b>${items.map(([k,n])=>`<button class="${k===key?'on':''}" data-go="${k}">${n}</button>`).join('')}</nav><main class="amain"><h1 style="font-size:26px">${title}</h1>${body}</main></div>`}
+const T=(heads,rows)=>`<div class="tbl"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${heads.length}" class="mut">처리할 항목이 없어요.</td></tr>`}</tbody></table></div>`;
+V['admin-members']=()=>adminWrap('admin-members','회원 관리',`<div class="row" style="margin-bottom:16px"><input class="search" placeholder="이메일 · 아이디 · 닉네임" aria-label="회원 검색"><select class="in" style="width:auto"><option>역할: 전체</option><option>USER</option><option>WRITER</option><option>ADMIN</option></select><select class="in" style="width:auto"><option>상태: 전체</option><option>정상</option><option>정지</option></select><button class="btn">검색</button></div>`+T(['ID','이메일','아이디','닉네임','역할','상태','관리'],state.members.map((m,i)=>`<tr><td>${m[0]}</td><td>${m[1]}</td><td>${m[2]}</td><td>${m[3]}</td><td><span class="badge ${m[4]==='ADMIN'?'dark':''}">${m[4]}</span></td><td><span class="badge ${m[5]==='정지'?'red':''}">${m[5]}</span></td><td>${m[4]==='ADMIN'?'<span class="mut">-</span>':`<span class="row"><select class="in" style="width:auto;padding:4px 8px;font-size:13px" data-role="${i}" aria-label="역할 변경"><option ${m[4]==='USER'?'selected':''}>USER</option><option ${m[4]==='WRITER'?'selected':''}>WRITER</option></select><button class="btn ${m[5]==='정지'?'sec':'danger'} s" data-sus="${i}">${m[5]==='정지'?'해제':'정지'}</button></span>`}</td></tr>`).join(''))+pager());
+V['admin-writers']=()=>adminWrap('admin-writers','작성자 신청 관리',`<div class="row" style="margin-bottom:16px"><span class="chip on">대기 ${state.apps.length}</span><span class="chip">승인</span><span class="chip">반려</span></div>`+T(['신청일','아이디','닉네임','신청 사유','관리'],state.apps.map((a,i)=>`<tr><td>${a[0]}</td><td>${a[1]}</td><td>${a[2]}</td><td>${esc(a[3])}</td><td class="row"><button class="btn s" data-app="${i}" data-ok="1">승인</button><button class="btn sec s" data-app="${i}">반려</button></td></tr>`).join(''))+'<p class="mut sm">승인하면 회원의 역할이 USER → WRITER로 바뀝니다.</p>');
+V['admin-reports']=()=>adminWrap('admin-reports','신고 관리',`<div class="row" style="margin-bottom:16px"><span class="chip on">대기 ${state.reports.length}</span><span class="chip">숨김 처리</span><span class="chip">반려</span></div>`+T(['신고일','대상','내용 미리보기','사유','누적','신고자','관리'],state.reports.map((r,i)=>`<tr><td>${r[0]}</td><td><span class="badge">${r[1]}</span></td><td>${esc(r[2])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td class="row"><button class="btn danger s" data-rep="${i}" data-hide="1">숨김 처리</button><button class="btn sec s" data-rep="${i}">반려</button><button class="link" data-act="toast" data-msg="원문 보기(API-413) 화면이 열려요">원문 보기</button></td></tr>`).join(''))+'<p class="mut sm">숨김 처리하면 같은 대상의 대기 신고가 모두 처리됩니다. 관리자는 글 내용을 수정하지 않습니다.</p>');
+V['admin-categories']=()=>adminWrap('admin-categories','카테고리 관리',`<form class="row box" data-form="cat" style="margin-bottom:20px;background:var(--soft2);border:0;align-items:flex-end"><label class="field"><span>카테고리명</span><input class="in" id="cn" placeholder="예: 보안" required></label><label class="field"><span>slug (URL)</span><input class="in" id="cs" placeholder="예: security" required></label><button class="btn">카테고리 추가</button></form>`+T(['순서','카테고리명','slug','글 수','사용 여부','관리'],CATS.map((c,i)=>`<tr><td>${i+1}</td><td>${esc(c.n)}</td><td>${esc(c.s)}</td><td>${c.c}</td><td><button class="badge ${c.on?'dark':''}" style="border:0;cursor:pointer" data-use="${i}">${c.on?'사용':'사용 안 함'}</button></td><td class="row"><button class="btn sec s" data-mv="${i}" data-d="-1" aria-label="위로">↑</button><button class="btn sec s" data-mv="${i}" data-d="1" aria-label="아래로">↓</button><button class="btn danger s" data-delcat="${i}">삭제</button></td></tr>`).join(''))+'<p class="mut sm">글이 있는 카테고리는 삭제할 수 없고(409), 사용 안 함으로 바꿉니다.</p>');
+function gate(msg,sub){return header()+`<main class="wrap narrow"><div class="empty" style="margin-top:40px"><h3>${msg}</h3><p>${sub||'위쪽 역할 선택에서 역할을 바꿔 보세요.'}</p><button class="btn" data-go="${logged()?'feed':'auth'}">${logged()?'피드로':'로그인'}</button></div></main>`}
+function render(){let h=location.hash.slice(1);if(!V[h])h='feed';$('#app').innerHTML=V[h]();$('#jump').value=h;
+ $('#roles').innerHTML=ROLES.map(([k,n])=>`<button class="${state.role===k?'on':''}" data-roleset="${k}">${n}</button>`).join('');
+ const wt=$('#wtitle');if(wt){const upd=()=>{$('#pvt').textContent=wt.value||'제목';$('#pvb').textContent=$('#wbody').value};wt.oninput=upd;$('#wbody').oninput=upd;upd()}
+ window.scrollTo(0,0)}
+$('#jump').innerHTML=SCREENS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+$('#jump').onchange=e=>go(e.target.value);
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-act],[data-post],[data-sort],[data-cat],[data-tag],[data-roleset],[data-mf],[data-st],[data-period],[data-app],[data-rep],[data-sus],[data-mv],[data-use],[data-delcat]');
+ const menu=$('#menu');if(menu&&!(t&&t.dataset.act==='menu'))menu.classList.remove('open');if(!t)return;const d=t.dataset;
+ if(d.roleset){state.role=d.roleset;toast(ROLES.find(r=>r[0]===d.roleset)[1]+' 화면으로 보고 있어요');render();return}
+ if(d.post){state.post=+d.post;go('post');return}
+ if(d.go){go(d.go);return}
+ if(d.sort){state.sort=d.sort;render();return}
+ if(d.cat){state.cat=d.cat;render();return}
+ if('tag' in d&&t.classList.contains('chip')){state.tag=d.tag||null;if(d.to)go('feed');else render();return}
+ if(d.mf){state.mf=d.mf;render();return}
+ if(d.period){state.period=d.period;render();return}
+ if(d.st){const p=POSTS.find(x=>x.id===+d.st);p.st=d.to;toast(`'${p.t}' → ${d.to}`);render();return}
+ if(d.app){const a=state.apps.splice(+d.app,1)[0];toast(d.ok?`${a[2]} 님을 작성자로 승인했어요`:`${a[2]} 님의 신청을 반려했어요`);render();return}
+ if(d.rep){state.reports.splice(+d.rep,1);toast(d.hide?'대상을 숨김 처리했어요':'신고를 반려했어요');render();return}
+ if(d.sus){const m=state.members[+d.sus];m[5]=m[5]==='정지'?'정상':'정지';toast(`${m[3]} 님: ${m[5]}`);render();return}
+ if(d.mv){const i=+d.mv,j=i+ +d.d;if(j<0||j>=CATS.length)return;[CATS[i],CATS[j]]=[CATS[j],CATS[i]];render();return}
+ if(d.use){CATS[+d.use].on^=1;render();return}
+ if(d.delcat){const c=CATS[+d.delcat];if(c.c>0){toast('글이 있는 카테고리는 삭제할 수 없어요 (409)');return}CATS.splice(+d.delcat,1);toast('삭제했어요');render();return}
+ const a=d.act;
+ if(a==='menu'){menu.classList.toggle('open');return}
+ if(a==='logout'){state.role='guest';toast('로그아웃했어요');go('feed');return}
+ if(a==='toast'){toast(d.msg);return}
+ if(a==='like'||a==='bm'||a==='report'||a==='reply'){if(!logged()){toast('로그인이 필요해요');go('auth');return}}
+ if(a==='like'){state.liked[state.post]=!state.liked[state.post];render();return}
+ if(a==='bm'){state.bm[state.post]=!state.bm[state.post];if(!state.bm[state.post])delete state.bm[state.post];toast(state.bm[state.post]?'북마크했어요':'북마크를 해제했어요');render();return}
+ if(a==='report'){toast('신고가 접수됐어요');return}
+ if(a==='reply'){const ta=$('#cmtxt');ta.focus();ta.placeholder='답글을 작성하세요 (대댓글은 1단계까지)';ta.dataset.parent=d.id;return}
+ if(a==='addcm'){const ta=$('#cmtxt');const v=ta.value.trim();if(!v){toast('내용을 입력하세요');return}const c={id:Date.now(),n:me().n,u:me().u,d:'방금 전',t:v,r:[]};
+  if(ta.dataset.parent){const p=state.comments.find(x=>x.id===+ta.dataset.parent);(p.r=p.r||[]).push(c)}else state.comments.push(c);render();return}
+ if(a==='delcm'){const i=state.comments.findIndex(x=>x.id===+d.id);const c=state.comments[i];if(c.r&&c.r.length)state.comments[i]={id:c.id,deleted:true,d:c.d,r:[]};else state.comments.splice(i,1);toast('댓글을 삭제했어요');render();return}
+ if(a==='apply'){state.applied=true;toast('작성자 신청을 보냈어요');render();return}
+ if(a==='draft'){toast('임시저장했어요');go('myposts');return}
+ if(a==='publish'){const v=$('#wtitle').value.trim();if(!v){toast('제목을 입력하세요');return}const id=POSTS.length+1;POSTS.unshift({id,t:v,c:'백엔드',tags:['jpa','spring'],a:'writer1',an:'백엔드김',l:0,cm:0,v:0,d:'2026.12.03',st:'발행'});state.post=id;toast('발행했어요');go('post');return}
+});
+document.addEventListener('input',e=>{if(e.target.dataset.act==='search'){state.q=e.target.value;const pos=e.target.selectionStart;render();const s=$('[data-act=search]');s.focus();s.setSelectionRange(pos,pos)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.act==='hsearch'){state.q=e.target.value;go('feed')}});
+document.addEventListener('change',e=>{if(e.target.dataset.role){const m=state.members[+e.target.dataset.role];m[4]=e.target.value;toast(`${m[3]} 님 역할: ${m[4]}`);render()}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.form;
+ if(f==='login'){state.role='writer';toast('writer1로 로그인했어요 (작성자)');go('feed')}
+ if(f==='signup'){state.role='user';toast('가입했어요. 일반 회원으로 시작해요');go('feed')}
+ if(f==='cat'){CATS.push({n:$('#cn').value,s:$('#cs').value,c:0,on:1});toast('카테고리를 추가했어요');render()}});
+window.addEventListener('hashchange',render);
+render();
+}
+</script>
+</body>
+</html>
