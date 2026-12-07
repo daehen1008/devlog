@@ -1,4 +1,4 @@
-<img width="1920" height="1040" alt="image" src="https://github.com/user-attachments/assets/cfdbb996-0422-4273-ae4a-e271c0ec7975" /># DevLog
+# DevLog
 
 > 개발자 기술 블로그(velog 스타일) 백엔드 · kt cloud TECH UP P-tech 백엔드 과정 3회차 2조 · 프로젝트 2 (블로그 관리 시스템)
 
