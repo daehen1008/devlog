@@ -115,21 +115,29 @@ Console에 `Started DevlogApplication`이 나오면 성공입니다.
 | 관리자 화면 | http://localhost:8080/admin |
 | Swagger (API 문서) | http://localhost:8080/swagger-ui.html |
 
+# UI 프로토타입
+
+Figma로 설계한 DevLog 화면과 ERD입니다.
+
+- 🎨 **화면 설계 (Figma)**: [바로가기](https://www.figma.com/design/RFz5lDTLgfHdZzlwsiKhCw/%EA%B0%9C%EB%B0%9C%EC%9E%90-%EA%B8%B0%EC%88%A0-%EB%B8%94%EB%A1%9C%EA%B7%B8?node-id=40-2)
+- 🗂 **ERD (FigJam)**: [바로가기](https://www.figma.com/board/xPy2TvTHYejo5UC6RkIp2f/DevLog-ERD--%EA%B0%9C%EB%B0%9C%EC%9E%90-%EA%B8%B0%EC%88%A0-%EB%B8%94%EB%A1%9C%EA%B7%B8-?node-id=0-1)
+
 ### 화면 목록
-| ID | 화면 | 주소 |
-|---|---|---|
-| U-01 | 메인 피드 | `/` |
-| U-02 | 글 상세 | `/posts/{postId}` |
-| U-03 | 블로그 페이지 | `/@{username}` |
-| U-04 | 글쓰기 | `/write`, `/write/{postId}` |
-| U-05 | 내 글 관리 | `/my/posts` |
-| U-06 | 로그인·회원가입 | `/login` |
-| U-07 | 마이페이지 | `/mypage` |
-| U-08 | 작성자 통계 | `/my/stats` |
-| A-01 | 회원 관리 | `/admin/members` |
-| A-02 | 작성자 신청 관리 | `/admin/writer-applications` |
-| A-03 | 신고 관리 | `/admin/reports` |
-| A-04 | 카테고리 관리 | `/admin/categories` |
+
+| ID | 화면 | 주소 | 비고 |
+|---|---|---|---|
+| U-01 | 메인 피드 | `/` | 최신·인기, 카테고리 탭, 인기 태그 |
+| U-02 | 글 상세 | `/posts/{postId}` | 댓글·좋아요·북마크·신고 |
+| U-03 | 블로그 페이지 | `/@{username}` | 작성자 프로필, 글 목록 |
+| U-04 | 글쓰기 | `/write`, `/write/{postId}` | 마크다운 에디터, 임시저장·발행 |
+| U-05 | 내 글 관리 | `/my/posts` | 상태별 목록 |
+| U-06 | 로그인·회원가입 | `/login` | 중복 확인 |
+| U-07 | 마이페이지 | `/mypage` | 북마크, 작성자 신청 |
+| U-08 | 작성자 통계 | `/my/stats` | Figma 추가 예정 |
+| A-01 | 회원 관리 | `/admin/members` | |
+| A-02 | 작성자 신청 관리 | `/admin/writer-applications` | |
+| A-03 | 신고 관리 | `/admin/reports` | |
+| A-04 | 카테고리 관리 | `/admin/categories` | |
 
 ---
 
