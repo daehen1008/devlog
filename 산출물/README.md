@@ -312,12 +312,14 @@ return ApiResponse.ok(null);
 
 | 문서 | 위치 |
 |---|---|
-| 요구사항 명세서 | 산출물 / 01_설계_문서 |
-| ERD 설계서 | 산출물 / 01_설계_문서 |
-| API 설계서 | 산출물 / 01_설계_문서 |
-| 화면 설계 (프로토타입) | 산출물 / 02_UI_프로토타입 |
-| 발표 자료 | 산출물 / 03_발표자료 |
-| 회의록·일일 보고 | 노션 |
+| 요구사항 명세서 | [01_요구사항_명세서.md](./01_설계_문서/01_요구사항_명세서.md) |
+| ERD 설계서 | [02_ERD_설계서.md](./01_설계_문서/02_ERD_설계서.md) |
+| API 설계서 | [03_API_설계서.md](./01_설계_문서/03_API_설계서.md) |
+| 설계 문서 폴더 | [산출물 / 01_설계_문서](https://github.com/daehen1008/devlog/tree/develop/%EC%82%B0%EC%B6%9C%EB%AC%BC/01_%EC%84%A4%EA%B3%84_%EB%AC%B8%EC%84%9C) |
+| 화면 설계 (프로토타입) | [Figma](https://www.figma.com/design/RFz5lDTLgfHdZzlwsiKhCw/%EA%B0%9C%EB%B0%9C%EC%9E%90-%EA%B8%B0%EC%88%A0-%EB%B8%94%EB%A1%9C%EA%B7%B8?node-id=40-2) · [산출물 / 02_UI_프로토타입](./02_UI_프로토타입) |
+| ERD (그림) | [FigJam](https://www.figma.com/board/xPy2TvTHYejo5UC6RkIp2f/DevLog-ERD--%EA%B0%9C%EB%B0%9C%EC%9E%90-%EA%B8%B0%EC%88%A0-%EB%B8%94%EB%A1%9C%EA%B7%B8-?node-id=0-1) |
+| 발표 자료 | [산출물 / 03_발표자료](./03_발표자료) |
+| 회의록·일일 보고 | [팀 노션](https://app.notion.com/p/2-42a9e3e335cc8083a57cc5b97027e36b) |
 
 ---
 
@@ -328,4 +330,4 @@ return ApiResponse.ok(null);
 | 김대현 | 팀장 | [@daehen1008](https://github.com/daehen1008) |
 | 김재익 | 부팀장 | [@md_xcstasy](https://github.com/kji501282) |
 | 이창호 | 팀원 | [@ideun._.](https://github.com/ideun77) |
-| 김재원 | 팀원 | [@link9205] |
+| 김재원 | 팀원 | [@link9205](https://github.com/Link159123) |
