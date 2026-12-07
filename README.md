@@ -20,4 +20,3 @@ Java 21 · Spring Boot 4.1.3 · Spring Security · Spring Data JPA · MySQL · T
 | 김재익 | 부팀장 | 블로그·파일·신고, Git 프로세스 |
 | 이창호 | 팀원 | 인증·회원 |
 | 김재원 | 팀원 | 댓글·좋아요·북마크 |
-| 한상준 | 팀원 | 게시글 |
