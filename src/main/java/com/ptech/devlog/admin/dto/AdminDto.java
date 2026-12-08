@@ -2,6 +2,7 @@ package com.ptech.devlog.admin.dto;
 
 import java.time.LocalDateTime;
 
+import com.ptech.devlog.member.entity.Member;
 import com.ptech.devlog.member.entity.MemberStatus;
 import com.ptech.devlog.member.entity.Role;
 import com.ptech.devlog.member.entity.WriterApplyStatus;
@@ -15,7 +16,7 @@ public class AdminDto {
     private AdminDto() {
     }
 
-    /** [API-401] 회원 목록 항목 */
+    /** [API-401] 관리자 회원 목록 항목 */
     public record MemberItem(
             Long memberId,
             String email,
@@ -24,7 +25,21 @@ public class AdminDto {
             Role role,
             MemberStatus status,
             LocalDateTime createdAt,
-            LocalDateTime lastLoginAt) {
+            LocalDateTime lastLoginAt
+    ) {
+        /** Member 엔티티 → 응답 DTO 변환 */
+        public static MemberItem from(Member m) {
+            return new MemberItem(
+                    m.getId(),
+                    m.getEmail(),
+                    m.getUsername(),
+                    m.getNickname(),
+                    m.getRole(),
+                    m.getStatus(),
+                    m.getCreatedAt(),
+                    m.getLastLoginAt()
+            );
+        }
     }
 
     /** [API-402] 회원 역할 변경 요청 */

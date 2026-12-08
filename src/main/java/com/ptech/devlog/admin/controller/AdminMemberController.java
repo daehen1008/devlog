@@ -44,8 +44,9 @@ public class AdminMemberController {
             @RequestParam(required = false) MemberStatus status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        // TODO [API-401] return ApiResponse.ok(memberService.getMembersForAdmin(keyword, role, status, page, size));
-        return ApiResponse.ok(null);
+        // TODO [API-401] 
+    	return ApiResponse.ok(memberService.getMembersForAdmin(keyword, role, status, page, size));
+        // return ApiResponse.ok(null);
     }
 
     @Operation(summary = "[API-402] 회원 역할 변경", description = "권한: ADMIN · 자기 자신의 역할은 변경 불가(403)")
