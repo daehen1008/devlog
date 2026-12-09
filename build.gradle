@@ -22,6 +22,10 @@ repositories {
 }
 
 dependencies {
+	// ===== 유틸 =====
+	// HTML 태그 제거 (게시글 본문 → 요약문 생성, HtmlCleaner)
+	implementation 'org.jsoup:jsoup:1.21.2'
+	
 	// ===== 웹 =====
 	// Spring MVC + REST API + 내장 Tomcat (Boot 4에서 starter-web → starter-webmvc로 이름 변경)
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'

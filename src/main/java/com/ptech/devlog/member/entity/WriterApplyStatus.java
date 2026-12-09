@@ -1,9 +1,8 @@
 package com.ptech.devlog.member.entity;
 
-/** 작성자 신청 상태: 신청 전 / 대기 / 승인 / 반려 */
 public enum WriterApplyStatus {
-    NONE,
-    PENDING,
-    APPROVED,
-    REJECTED
+    NONE,      // 신청 안 함
+    PENDING,   // 승인 대기
+    APPROVED,  // 승인
+    REJECTED   // 반려
 }

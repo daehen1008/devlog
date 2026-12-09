@@ -1,8 +1,7 @@
 package com.ptech.devlog.report.entity;
 
-/** 신고 처리 상태: 대기 / 승인(숨김 처리) / 반려 */
 public enum ReportStatus {
-    PENDING,
-    ACCEPTED,
-    REJECTED
+    PENDING,   // 처리 대기
+    ACCEPTED,  // 신고 인정 (대상 숨김 처리)
+    REJECTED   // 반려
 }

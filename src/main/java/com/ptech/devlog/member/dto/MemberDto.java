@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.ptech.devlog.category.dto.CategoryDto;
-import com.ptech.devlog.member.entity.Role;
+import com.ptech.devlog.member.entity.MemberRole;
 import com.ptech.devlog.member.entity.WriterApplyStatus;
 import com.ptech.devlog.post.entity.PostStatus;
 
@@ -26,7 +26,7 @@ public class MemberDto {
             String nickname,
             String bio,
             String profileImageUrl,
-            Role role,
+            MemberRole role,
             WriterApplyStatus writerApplyStatus) {
     }
 

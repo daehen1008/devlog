@@ -12,7 +12,7 @@ import com.ptech.devlog.admin.dto.AdminDto;
 import com.ptech.devlog.global.response.ApiResponse;
 import com.ptech.devlog.global.response.PageResponse;
 import com.ptech.devlog.member.entity.MemberStatus;
-import com.ptech.devlog.member.entity.Role;
+import com.ptech.devlog.member.entity.MemberRole;
 import com.ptech.devlog.member.service.MemberService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,7 +40,7 @@ public class AdminMemberController {
     @GetMapping
     public ApiResponse<PageResponse<AdminDto.MemberItem>> getMembers(
             @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) Role role,
+            @RequestParam(required = false) MemberRole role,
             @RequestParam(required = false) MemberStatus status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
