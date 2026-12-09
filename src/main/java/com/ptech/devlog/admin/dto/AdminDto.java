@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 
 import com.ptech.devlog.member.entity.Member;
 import com.ptech.devlog.member.entity.MemberStatus;
-import com.ptech.devlog.member.entity.Role;
+import com.ptech.devlog.member.entity.MemberRole;
 import com.ptech.devlog.member.entity.WriterApplyStatus;
 
 import jakarta.validation.constraints.NotNull;
@@ -22,7 +22,7 @@ public class AdminDto {
             String email,
             String username,
             String nickname,
-            Role role,
+            MemberRole role,
             MemberStatus status,
             LocalDateTime createdAt,
             LocalDateTime lastLoginAt
@@ -43,7 +43,7 @@ public class AdminDto {
     }
 
     /** [API-402] 회원 역할 변경 요청 */
-    public record RoleChangeRequest(@NotNull(message = "역할은 필수입니다.") Role role) {
+    public record RoleChangeRequest(@NotNull(message = "역할은 필수입니다.") MemberRole role) {
     }
 
     /** [API-403] 회원 정지·해제 요청 (ACTIVE / SUSPENDED) */
@@ -66,7 +66,7 @@ public class AdminDto {
     }
 
     /** [API-405] 작성자 신청 처리 응답 */
-    public record WriterApplicationProcessResponse(Long memberId, Role role, WriterApplyStatus status) {
+    public record WriterApplicationProcessResponse(Long memberId, MemberRole role, WriterApplyStatus status) {
     }
 
     /** [API-411, 412] 글·댓글 숨김·해제 요청 */

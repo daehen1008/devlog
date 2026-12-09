@@ -2,7 +2,7 @@ package com.ptech.devlog.member.repository;
 
 import com.ptech.devlog.member.entity.Member;
 import com.ptech.devlog.member.entity.MemberStatus;
-import com.ptech.devlog.member.entity.Role;
+import com.ptech.devlog.member.entity.MemberRole;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,7 +22,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
           and (:status is null or m.status = :status)
         """)
     Page<Member> searchForAdmin(@Param("keyword") String keyword,
-                                @Param("role") Role role,
+                                @Param("role") MemberRole role,
                                 @Param("status") MemberStatus status,
                                 Pageable pageable);
 }

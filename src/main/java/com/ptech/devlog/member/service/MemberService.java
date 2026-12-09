@@ -4,7 +4,7 @@ import com.ptech.devlog.admin.dto.AdminDto;
 import com.ptech.devlog.global.response.PageResponse;
 import com.ptech.devlog.member.entity.Member;
 import com.ptech.devlog.member.entity.MemberStatus;
-import com.ptech.devlog.member.entity.Role;
+import com.ptech.devlog.member.entity.MemberRole;
 import com.ptech.devlog.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -30,7 +30,7 @@ public class MemberService {
 
     /** [API-401] 관리자 회원 목록 - keyword(이메일·아이디·닉네임), role, status 조건 검색 */
     public PageResponse<AdminDto.MemberItem> getMembersForAdmin(
-            String keyword, Role role, MemberStatus status, int page, int size) {
+            String keyword, MemberRole role, MemberStatus status, int page, int size) {
 
         String kw = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
         Pageable pageable = PageRequest.of(

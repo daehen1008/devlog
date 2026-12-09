@@ -1,6 +1,6 @@
 package com.ptech.devlog.member.dto;
 
-import com.ptech.devlog.member.entity.Role;
+import com.ptech.devlog.member.entity.MemberRole;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -49,7 +49,7 @@ public class AuthDto {
     }
 
     /** 로그인 응답에 들어가는 회원 정보 */
-    public record LoginMember(Long memberId, String username, String nickname, Role role) {
+    public record LoginMember(Long memberId, String username, String nickname, MemberRole role) {
     }
 
     /** [API-003] 이메일·아이디 중복 확인 응답 */
