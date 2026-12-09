@@ -2,17 +2,17 @@
 
 작성일: 2026-12-03
 
-> 기본 프로젝트 API 46개입니다. 이 문서는 구현 전 설계 기준이고, 구현하면서 springdoc-openapi(Swagger)로 같은 내용을 자동 문서화합니다. 요구사항 ID와 테이블은 요구사항 명세서·ERD 설계서 v1.1을 따릅니다.
+> 기본 프로젝트 API 35개입니다 (v1.2에서 팀원 감소로 46개 → 35개로 축소, 제외 목록은 4.1 참고). 이 문서는 구현 전 설계 기준이고, 구현하면서 springdoc-openapi(Swagger)로 같은 내용을 자동 문서화합니다. 요구사항 ID와 테이블은 요구사항 명세서·ERD 설계서 v1.2를 따릅니다.
 
 ## 문서 정보
 
 | 항목       | 내용                                      |
 |------------|-------------------------------------------|
 | 프로젝트명 | DevLog — 개발자 기술 블로그 플랫폼 (가칭) |
-| 문서 버전  | v1.1                                      |
+| 문서 버전  | v1.2                                      |
 | 작성자     | \[이름\]                                  |
 | 검토자     | \[팀원\]                                  |
-| 관련 문서  | 요구사항 명세서 v1.1, ERD 설계서 v1.1     |
+| 관련 문서  | 요구사항 명세서 v1.2, ERD 설계서 v1.2     |
 
 ### 개정 이력
 
@@ -20,6 +20,7 @@
 |------|------------|-------------------------------------------------------------------------------------------------------------------|----------|
 | v1.0 | 2026-12-03 | 개발자 기술 블로그 주제로 최초 작성                                                                               | \[이름\] |
 | v1.1 | 2026-12-03 | API-018 작성자 통계, API-111 같은 카테고리의 글, API-413 신고 상세, API-414 카테고리 순서 변경 추가 (42개 → 46개) | \[이름\] |
+| v1.2 | 2026-12-09 | 팀원 감소(5명 → 4명)에 따라 기본 범위를 API 46개 → 35개로 축소. API-017·018·022·111·302·303·304·409·410·413·414 제외, 블로그 글 목록(API-022)은 피드(API-101)의 username 조건으로 통합 | 김대현 |
 
 ## 1. 기본 정보
 
@@ -94,8 +95,6 @@
 | 400  | INVALID_INPUT                        | 입력값이 올바르지 않습니다.                  | @Valid 실패, 형식 오류      |
 | 400  | REPLY_DEPTH_EXCEEDED                 | 대댓글에는 답글을 달 수 없습니다.            | 대댓글의 대댓글             |
 | 400  | CATEGORY_NOT_AVAILABLE               | 사용할 수 없는 카테고리입니다.               | 사용 중지된 카테고리로 발행 |
-| 400  | FILE_TYPE_NOT_ALLOWED                | 이미지 파일만 업로드할 수 있습니다.          | 확장자·MIME 불일치          |
-| 400  | FILE_SIZE_EXCEEDED                   | 5MB 이하 파일만 업로드할 수 있습니다.        | 크기 초과                   |
 | 401  | UNAUTHORIZED                         | 로그인이 필요합니다.                         | 토큰 없음·위조              |
 | 401  | TOKEN_EXPIRED                        | 로그인이 만료되었습니다.                     | 토큰 만료                   |
 | 401  | LOGIN_FAILED                         | 이메일 또는 비밀번호가 일치하지 않습니다.    | 로그인 실패                 |
@@ -108,11 +107,12 @@
 | 404  | LIKE_NOT_FOUND / BOOKMARK_NOT_FOUND  | 좋아요(북마크) 기록이 없습니다.              | 안 한 것을 취소             |
 | 409  | DUPLICATE_EMAIL / DUPLICATE_USERNAME | 이미 사용 중인 이메일(아이디)입니다.         | 회원가입                    |
 | 409  | ALREADY_LIKED / ALREADY_BOOKMARKED   | 이미 좋아요(북마크)한 글입니다.              | 중복 요청                   |
-| 409  | ALREADY_REPORTED                     | 이미 신고한 대상입니다.                      | 중복 신고                   |
 | 409  | ALREADY_APPLIED                      | 이미 작성자 신청이 접수되어 있습니다.        | 중복 신청                   |
 | 409  | INVALID_POST_STATUS_TRANSITION       | 현재 상태에서 변경할 수 없습니다.            | 상태 전환 규칙 위반         |
 | 409  | CATEGORY_IN_USE                      | 게시글이 있는 카테고리는 삭제할 수 없습니다. | 카테고리 삭제               |
 | 500  | INTERNAL_ERROR                       | 서버 오류가 발생했습니다.                    | 예상하지 못한 오류          |
+
+v1.2에서 이미지 업로드·신고 기능을 제외해 FILE_TYPE_NOT_ALLOWED, FILE_SIZE_EXCEEDED, ALREADY_REPORTED는 사용하지 않는다 (ErrorCode에는 남아 있음).
 
 ## 4. API 목록
 
@@ -127,10 +127,7 @@
 | API-014 | 회원   | 회원 탈퇴               | DELETE | /api/members/me                           | 회원                       | FR-203   |
 | API-015 | 회원   | 작성자 신청             | POST   | /api/members/me/writer-application        | USER                       | FR-204   |
 | API-016 | 회원   | 내 글 관리 목록         | GET    | /api/members/me/posts                     | WRITER                     | FR-307   |
-| API-017 | 회원   | 내 북마크 목록          | GET    | /api/members/me/bookmarks                 | 회원                       | FR-604   |
-| API-018 | 회원   | 작성자 통계             | GET    | /api/members/me/stats                     | WRITER                     | FR-308   |
 | API-021 | 블로그 | 블로그 정보             | GET    | /api/blogs/{username}                     | 전체                       | FR-205   |
-| API-022 | 블로그 | 블로그 글 목록          | GET    | /api/blogs/{username}/posts               | 전체                       | FR-205   |
 | API-101 | 게시글 | 피드 (글 목록)          | GET    | /api/posts                                | 전체                       | FR-301   |
 | API-102 | 게시글 | 글 상세                 | GET    | /api/posts/{postId}                       | 전체 (조회 범위 규칙 적용) | FR-302   |
 | API-103 | 게시글 | 글 작성                 | POST   | /api/posts                                | WRITER                     | FR-303   |
@@ -141,15 +138,11 @@
 | API-108 | 반응   | 좋아요 취소             | DELETE | /api/posts/{postId}/likes                 | 회원                       | FR-601   |
 | API-109 | 반응   | 북마크                  | POST   | /api/posts/{postId}/bookmarks             | 회원                       | FR-602   |
 | API-110 | 반응   | 북마크 취소             | DELETE | /api/posts/{postId}/bookmarks             | 회원                       | FR-602   |
-| API-111 | 게시글 | 같은 카테고리의 글      | GET    | /api/posts/{postId}/related               | 전체                       | FR-309   |
 | API-201 | 댓글   | 댓글 목록               | GET    | /api/posts/{postId}/comments              | 전체                       | FR-401   |
 | API-202 | 댓글   | 댓글 작성               | POST   | /api/posts/{postId}/comments              | 회원                       | FR-402   |
 | API-203 | 댓글   | 댓글 수정               | PATCH  | /api/comments/{commentId}                 | 본인                       | FR-403   |
 | API-204 | 댓글   | 댓글 삭제               | DELETE | /api/comments/{commentId}                 | 본인 / 글 작성자 / ADMIN   | FR-404   |
 | API-301 | 분류   | 카테고리 목록           | GET    | /api/categories                           | 전체                       | FR-501   |
-| API-302 | 분류   | 인기 태그               | GET    | /api/tags/popular                         | 전체                       | FR-501   |
-| API-303 | 파일   | 이미지 업로드           | POST   | /api/files/images                         | 회원                       | FR-701   |
-| API-304 | 신고   | 신고하기                | POST   | /api/reports                              | 회원                       | FR-603   |
 | API-401 | 관리자 | 회원 목록               | GET    | /api/admin/members                        | ADMIN                      | FR-801   |
 | API-402 | 관리자 | 회원 역할 변경          | PATCH  | /api/admin/members/{memberId}/role        | ADMIN                      | FR-801   |
 | API-403 | 관리자 | 회원 정지·해제          | PATCH  | /api/admin/members/{memberId}/status      | ADMIN                      | FR-801   |
@@ -158,12 +151,26 @@
 | API-406 | 관리자 | 카테고리 등록           | POST   | /api/admin/categories                     | ADMIN                      | FR-804   |
 | API-407 | 관리자 | 카테고리 수정           | PUT    | /api/admin/categories/{categoryId}        | ADMIN                      | FR-804   |
 | API-408 | 관리자 | 카테고리 삭제           | DELETE | /api/admin/categories/{categoryId}        | ADMIN                      | FR-804   |
-| API-409 | 관리자 | 신고 목록               | GET    | /api/admin/reports                        | ADMIN                      | FR-803   |
-| API-410 | 관리자 | 신고 처리               | PATCH  | /api/admin/reports/{reportId}             | ADMIN                      | FR-803   |
 | API-411 | 관리자 | 글 숨김·해제            | PATCH  | /api/admin/posts/{postId}/hidden          | ADMIN                      | FR-805   |
 | API-412 | 관리자 | 댓글 숨김·해제          | PATCH  | /api/admin/comments/{commentId}/hidden    | ADMIN                      | FR-805   |
-| API-413 | 관리자 | 신고 상세 (원문 보기)   | GET    | /api/admin/reports/{reportId}             | ADMIN                      | FR-803   |
-| API-414 | 관리자 | 카테고리 순서 변경      | PATCH  | /api/admin/categories/order               | ADMIN                      | FR-804   |
+
+### 4.1 기본 범위 제외 API (v1.2)
+
+| API ID  | 기능 | Method | URI | 제외 이유 |
+|---------|------|--------|-----|-----------|
+| API-017 | 내 북마크 목록 | GET | /api/members/me/bookmarks | 북마크 저장·취소(API-109·110)는 유지, 목록만 제외 |
+| API-018 | 작성자 통계 | GET | /api/members/me/stats | 집계 쿼리 부담. 성능 개선 비교는 피드 조회로 대체 |
+| API-022 | 블로그 글 목록 | GET | /api/blogs/{username}/posts | API-101 피드에 username 조건으로 통합 |
+| API-111 | 같은 카테고리의 글 | GET | /api/posts/{postId}/related | 심화 프로젝트에서 AI 추천 결과로 교체할 때 구현 |
+| API-302 | 인기 태그 | GET | /api/tags/popular | 화면 부가 기능 |
+| API-303 | 이미지 업로드 | POST | /api/files/images | 썸네일·프로필은 URL 문자열로 입력 |
+| API-304 | 신고하기 | POST | /api/reports | 명세서 프로젝트 2 과업이 아님. 관리자 직접 숨김(API-411·412)으로 대체 |
+| API-409 | 신고 목록 | GET | /api/admin/reports | 신고 제외에 따름 |
+| API-410 | 신고 처리 | PATCH | /api/admin/reports/{reportId} | 신고 제외에 따름 |
+| API-413 | 신고 상세 (원문 보기) | GET | /api/admin/reports/{reportId} | 신고 제외에 따름 |
+| API-414 | 카테고리 순서 변경 | PATCH | /api/admin/categories/order | 카테고리 수정(API-407)의 sortOrder로 대체 |
+
+제외한 기능은 회고의 "다음에 시도할 점"과 심화 프로젝트 후보로 관리한다. 컨트롤러 뼈대에 남아 있는 해당 메서드는 정리 대상이다.
 
 ## 5. API 상세 명세
 
@@ -227,6 +234,7 @@ GET /api/posts · 전체
 | category   | String  |        | 카테고리 slug (예: backend)                         |
 | tag        | String  |        | 태그명 (예: jpa)                                    |
 | keyword    | String  |        | 제목·요약 검색                                      |
+| username   | String  |        | 작성자 아이디. 블로그 페이지의 글 목록에 사용 (v1.2에서 API-022 통합) |
 | page, size | Integer | 1, 10  |                                                     |
 
 요청 예: GET /api/posts?sort=latest&category=backend&tag=jpa&page=1
@@ -302,7 +310,7 @@ POST /api/posts · PUT /api/posts/{postId} · WRITER (수정은 본인)
 | summary      | String     | N           | 150자              | 비우면 본문 앞 150자를 마크다운 기호 빼고 자동 생성 |
 | categoryId   | Long       | 발행 시 Y   | 사용 중인 카테고리 |                                                     |
 | tags         | String\[\] | N           | 최대 10개, 각 20자 | 없는 태그는 자동 생성                               |
-| thumbnailUrl | String     | N           |                    | API-303으로 받은 URL                                |
+| thumbnailUrl | String     | N           |                    | 이미지 URL 문자열 (업로드 기능은 v1.2 제외)          |
 | status       | String     | Y (작성 시) | DRAFT / PUBLISHED  | 수정 API에는 없음. 상태는 API-105로만 변경          |
 
 ```json
@@ -411,32 +419,7 @@ POST /api/posts/{postId}/comments · 회원 — Request: { "content": "...", "pa
 | PATCH /api/comments/{commentId}  | 댓글 작성자                   | { "content": "수정한 내용" } | 403 FORBIDDEN, 404 COMMENT_NOT_FOUND |
 | DELETE /api/comments/{commentId} | 댓글 작성자, 글 작성자, ADMIN | 없음                         | 403 FORBIDDEN, 404 COMMENT_NOT_FOUND |
 
-### 5.10 \[API-303\] 이미지 업로드
-
-POST /api/files/images · 회원 · multipart/form-data, 파트 이름 file (1개)
-
-응답 201 { "fileId": 14, "url": "http://localhost:8080/files/9b1c...e2.png" }
-
-오류: 400 FILE_TYPE_NOT_ALLOWED (JPG·PNG·GIF·WEBP만), 400 FILE_SIZE_EXCEEDED (5MB)
-
-### 5.11 \[API-304\] 신고하기
-
-POST /api/reports · 회원
-
-Request:
-
-```json
-{
-  "targetType": "COMMENT",
-  "targetId": 7,
-  "reasonType": "SPAM",
-  "reasonDetail": "홍보 링크 반복"
-}
-```
-
-응답 201 { "reportId": 3 }. 오류: 409 ALREADY_REPORTED, 404 POST_NOT_FOUND / COMMENT_NOT_FOUND
-
-### 5.12 \[API-015\] 작성자 신청 · \[API-404~405\] 신청 처리
+### 5.10 \[API-015\] 작성자 신청 · \[API-404~405\] 신청 처리
 
 | API                                                     | Request                                               | 응답 data                                                    | 오류                                                    |
 |---------------------------------------------------------|-------------------------------------------------------|--------------------------------------------------------------|---------------------------------------------------------|
@@ -444,7 +427,7 @@ Request:
 | GET /api/admin/writer-applications (ADMIN)              | 쿼리: status(기본 PENDING), page, size                | content\[\]: memberId, username, nickname, reason, appliedAt |                                                         |
 | PATCH /api/admin/writer-applications/{memberId} (ADMIN) | { "approved": true }                                  | { "memberId": 5, "role": "WRITER", "status": "APPROVED" }    | 404 MEMBER_NOT_FOUND, 409 (대기 중인 신청 없음)         |
 
-### 5.13 \[API-401~403\] 회원 관리
+### 5.11 \[API-401~403\] 회원 관리
 
 | API                                        | Request / 쿼리                                          | 설명                                                                                   |
 |--------------------------------------------|---------------------------------------------------------|----------------------------------------------------------------------------------------|
@@ -452,7 +435,7 @@ Request:
 | PATCH /api/admin/members/{memberId}/role   | { "role": "USER" }                                      | 작성자 권한 회수 등. 자기 자신의 역할은 변경 불가 (403)                                |
 | PATCH /api/admin/members/{memberId}/status | { "status": "SUSPENDED", "reason": "스팸 게시" }        | 정지·해제(ACTIVE). 정지된 회원은 로그인 불가                                           |
 
-### 5.14 \[API-406~408\] 카테고리 관리
+### 5.12 \[API-406~408\] 카테고리 관리
 
 | API                                       | Request                                                 | 오류                                                           |
 |-------------------------------------------|---------------------------------------------------------|----------------------------------------------------------------|
@@ -460,16 +443,14 @@ Request:
 | PUT /api/admin/categories/{categoryId}    | { "name", "slug", "sortOrder", "useYn" }                | 404 CATEGORY_NOT_FOUND                                         |
 | DELETE /api/admin/categories/{categoryId} | 없음                                                    | 409 CATEGORY_IN_USE (글이 있으면 삭제 대신 useYn = N으로 수정) |
 
-### 5.15 \[API-409~412\] 신고 처리 · 숨김
+### 5.13 \[API-411~412\] 글·댓글 숨김
 
 | API                                          | Request                                            | 설명                                                                                                                                                                          |
 |----------------------------------------------|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| GET /api/admin/reports                       | status(기본 PENDING), targetType, page, size       | content\[\]: reportId, targetType, targetId, targetPreview(제목 또는 댓글 앞부분), reasonType, reasonDetail, reporterUsername, reportCount(같은 대상 누적 신고 수), createdAt |
-| PATCH /api/admin/reports/{reportId}          | { "action": "ACCEPT" } 또는 { "action": "REJECT" } | ACCEPT면 대상 숨김 + 같은 대상의 대기 중 신고를 모두 ACCEPTED로 처리                                                                                                          |
-| PATCH /api/admin/posts/{postId}/hidden       | { "hidden": true }                                 | 신고와 관계없이 직접 숨김·해제                                                                                                                                                |
+| PATCH /api/admin/posts/{postId}/hidden       | { "hidden": true }                                 | 관리자가 직접 숨김·해제                                                                                                                                                      |
 | PATCH /api/admin/comments/{commentId}/hidden | { "hidden": true }                                 |                                                                                                                                                                               |
 
-### 5.16 나머지 조회 API 응답 요약
+### 5.14 나머지 조회 API 응답 요약
 
 | API                                               | 응답 data                                                                          |
 |---------------------------------------------------|------------------------------------------------------------------------------------|
@@ -479,99 +460,8 @@ Request:
 | PATCH /api/members/me/password                    | Request { currentPassword, newPassword }. 현재 비밀번호가 틀리면 400 INVALID_INPUT |
 | DELETE /api/members/me                            | Request { password }. 탈퇴 후 토큰은 클라이언트에서 삭제                           |
 | GET /api/members/me/posts?status=                 | 피드 항목 + status, hidden, createdAt. 임시저장·비공개 포함                        |
-| GET /api/members/me/bookmarks                     | 피드 항목 형태 + bookmarkedAt (북마크한 최신순)                                    |
-| GET /api/blogs/{username}                         | username, nickname, bio, profileImageUrl, postCount, tags\[{ name, count }\]       |
-| GET /api/blogs/{username}/posts?tag=              | 피드 항목 형태, 그 작성자의 발행 글만                                              |
+| GET /api/blogs/{username}                         | username, nickname, bio, profileImageUrl, postCount, tags\[{ name, count }\]. 글 목록은 GET /api/posts?username= |
 | GET /api/categories                               | \[{ categoryId, name, slug }\] (useYn = Y, sortOrder 순)                           |
-| GET /api/tags/popular?limit=20                    | \[{ name, postCount }\] (발행 글 기준 사용 수 내림차순)                            |
-
-### 5.17 \[API-018\] 작성자 통계
-
-GET /api/members/me/stats · WRITER
-
-| 파라미터 | 타입   | 기본값 | 설명                              |
-|----------|--------|--------|-----------------------------------|
-| period   | String | week   | week(최근 7일) / month(최근 30일) |
-
-```json
-{
-  "success": true,
-  "code": "SUCCESS",
-  "message": "요청이 성공했습니다.",
-  "data": {
-    "period": "week",
-    "summary": {
-      "postCount": 8,
-      "totalViews": 1240,
-      "totalLikes": 96,
-      "totalComments": 31
-    },
-    "daily": [
-      {
-        "date": "2026-11-27",
-        "views": 120,
-        "likes": 8
-      },
-      {
-        "date": "2026-11-28",
-        "views": 0,
-        "likes": 0
-      }
-    ],
-    "topPosts": [
-      {
-        "postId": 31,
-        "title": "JPA N+1 문제, fetch join으로 해결하기",
-        "views": 240,
-        "likes": 12
-      }
-    ]
-  }
-}
-```
-
-본인이 쓴 발행 글이 대상이다. daily는 기간의 모든 날짜를 포함하고 데이터가 없는 날은 0으로 채운다. topPosts는 기간 안 조회수 상위 5개다. 오류: 403 FORBIDDEN (작성자가 아님)
-
-### 5.18 \[API-111\] 같은 카테고리의 글
-
-GET /api/posts/{postId}/related?limit=4 · 전체
-
-응답 data는 피드 항목(API-101 content 항목)과 같은 형태의 배열이다. 현재 글과 같은 카테고리의 발행 글을 최신순으로 limit개(기본 4, 최대 10) 준다. 현재 글·숨김·삭제 글은 빼고, 카테고리가 없는 글이면 빈 배열을 준다. 심화 프로젝트에서 같은 URI와 응답 형식을 유지한 채 추천 결과로 교체한다. 오류: 404 POST_NOT_FOUND
-
-### 5.19 \[API-413\] 신고 상세 (원문 보기)
-
-GET /api/admin/reports/{reportId} · ADMIN
-
-| 응답 필드            | 타입         | 설명                                                                                                                                          |
-|----------------------|--------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
-| reportId, status     | Long, String | 신고 ID, 처리 상태                                                                                                                            |
-| targetType, targetId | String, Long | 대상 구분, 대상 ID                                                                                                                            |
-| target               | Object       | 대상 원문: title(글일 때), content(본문 또는 댓글 내용), writerUsername, hidden, deleted, createdAt. 숨김·삭제된 대상도 관리자에게는 보여준다 |
-| reports\[\]          | Array        | 같은 대상에 들어온 신고 전체: reporterUsername, reasonType, reasonDetail, createdAt                                                           |
-
-오류: 404 (신고 없음)
-
-### 5.20 \[API-414\] 카테고리 순서 변경
-
-PATCH /api/admin/categories/order · ADMIN
-
-Request:
-
-```json
-{
-  "categoryIds": [
-    1,
-    3,
-    2,
-    4,
-    5,
-    6,
-    7
-  ]
-}
-```
-
-화면의 ↑↓ 버튼으로 바꾼 전체 순서를 그대로 보내면, 보낸 순서대로 SORT_ORDER를 1부터 다시 매긴다. 응답 data는 API-301과 같은 카테고리 목록이다. 오류: 400 INVALID_INPUT (빠졌거나 중복된 ID), 404 CATEGORY_NOT_FOUND
 
 ## 6. 테스트 시나리오 (Postman · 통합 테스트 기준)
 
@@ -584,7 +474,7 @@ Request:
 | 5   | (user1) 글 작성 시도                                         | 403 FORBIDDEN                            |
 | 6   | 같은 글 좋아요 두 번                                         | 두 번째는 409 ALREADY_LIKED, likeCount 1 |
 | 7   | 같은 회원이 같은 글 상세를 3번 조회                          | viewCount 1만 증가                       |
-| 8   | (user1) 댓글 신고 → (admin) ACCEPT                           | 댓글이 숨김 문구로 바뀜                  |
+| 8   | (user1) 댓글 작성 → (admin) 댓글 숨김 → 목록 조회            | 댓글이 숨김 문구로 바뀜                  |
 | 9   | 토큰 없이 POST /api/posts                                    | 401 UNAUTHORIZED, 공통 응답 형식         |
 
 ## 7. 검토 및 승인

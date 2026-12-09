@@ -2,17 +2,17 @@
 
 작성일: 2026-12-03
 
-> 기본 프로젝트 범위의 테이블 11개입니다. 핵심은 게시글·댓글·카테고리·태그이고, 좋아요·북마크·조회 기록은 심화 프로젝트(AI 추천)의 행동 데이터로도 씁니다. 요구사항 ID는 요구사항 명세서 v1.1을 따릅니다.
+> 기본 프로젝트 범위의 테이블 11개입니다. 핵심은 게시글·댓글·카테고리·태그이고, 좋아요·북마크·조회 기록은 심화 프로젝트(AI 추천)의 행동 데이터로도 씁니다. 요구사항 ID는 요구사항 명세서 v1.2를 따릅니다. v1.2에서 신고(REPORT)·업로드 파일(UPLOAD_FILE)은 기능이 기본 범위에서 빠졌지만, 테이블과 엔티티는 향후 기능을 위해 그대로 둡니다.
 
 ## 문서 정보
 
 | 항목       | 내용                                      |
 |------------|-------------------------------------------|
 | 프로젝트명 | DevLog — 개발자 기술 블로그 플랫폼 (가칭) |
-| 문서 버전  | v1.1                                      |
+| 문서 버전  | v1.2                                      |
 | 작성자     | \[이름\]                                  |
 | 검토자     | \[팀원\]                                  |
-| 관련 문서  | 요구사항 명세서 v1.1, API 설계서 v1.1     |
+| 관련 문서  | 요구사항 명세서 v1.2, API 설계서 v1.2     |
 
 ### 개정 이력
 
@@ -20,6 +20,7 @@
 |------|------------|---------------------------------------------------------------------------------------------------------|----------|
 | v1.0 | 2026-12-03 | 개발자 기술 블로그 주제로 최초 작성                                                                     | \[이름\] |
 | v1.1 | 2026-12-03 | 작성자 통계(FR-308)·같은 카테고리의 글(FR-309)용 인덱스 2개 추가, 관련 요구사항 갱신 (테이블 추가 없음) | \[이름\] |
+| v1.2 | 2026-12-09 | 팀원 감소(5명 → 4명)에 따라 기본 범위를 API 46개 → 35개로 축소. 테이블·컬럼 변경 없음. REPORT·UPLOAD_FILE은 기능 제외(테이블 유지), 통계 전용 인덱스 17·18은 보류 | 김대현 |
 
 ## 1. 개요
 
@@ -78,15 +79,15 @@ GitHub·Notion에서는 그대로 그림으로 보이고, ERDCloud·dbdiagram에
 |-----|-------------|-------------|--------------------------------------------|------------|------------------------|
 | 1   | MEMBER      | 회원        | 일반 회원·작성자·관리자 계정 (ROLE로 구분) | Member     | FR-101~204, FR-801~802 |
 | 2   | CATEGORY    | 카테고리    | 관리자가 관리하는 글 분류                  | Category   | FR-501, FR-804         |
-| 3   | POST        | 게시글      | 기술 블로그 글                             | Post       | FR-301~309             |
-| 4   | TAG         | 태그        | 태그 이름 사전                             | Tag        | FR-501~502             |
+| 3   | POST        | 게시글      | 기술 블로그 글                             | Post       | FR-301~307             |
+| 4   | TAG         | 태그        | 태그 이름 사전                             | Tag        | FR-502                 |
 | 5   | POST_TAG    | 게시글-태그 | 글과 태그의 N:M 연결                       | PostTag    | FR-303, FR-502         |
 | 6   | COMMENT     | 댓글        | 댓글과 대댓글                              | Comment    | FR-401~404             |
-| 7   | POST_LIKE   | 좋아요      | 회원별 글 좋아요                           | PostLike   | FR-601, FR-308         |
-| 8   | BOOKMARK    | 북마크      | 회원별 글 북마크                           | Bookmark   | FR-602, FR-604         |
-| 9   | POST_VIEW   | 조회 기록   | 조회수 중복 방지 + 통계·추천용 조회 데이터 | PostView   | FR-302, FR-308         |
-| 10  | REPORT      | 신고        | 글·댓글 신고와 처리 결과                   | Report     | FR-603, FR-803         |
-| 11  | UPLOAD_FILE | 업로드 파일 | 업로드한 이미지 메타정보                   | UploadFile | FR-701                 |
+| 7   | POST_LIKE   | 좋아요      | 회원별 글 좋아요                           | PostLike   | FR-601                 |
+| 8   | BOOKMARK    | 북마크      | 회원별 글 북마크                           | Bookmark   | FR-602                 |
+| 9   | POST_VIEW   | 조회 기록   | 조회수 중복 방지 + 추천용 조회 데이터      | PostView   | FR-302                 |
+| 10  | REPORT      | 신고        | 글·댓글 신고와 처리 결과 (v1.2 기능 제외)  | Report     | (기본 범위 제외)       |
+| 11  | UPLOAD_FILE | 업로드 파일 | 업로드한 이미지 메타정보 (v1.2 기능 제외)  | UploadFile | (기본 범위 제외)       |
 
 ## 4. 테이블 정의서
 
@@ -205,6 +206,8 @@ GitHub·Notion에서는 그대로 그림으로 보이고, ERDCloud·dbdiagram에
 
 ### 4.10 REPORT (신고)
 
+> v1.2: 신고 기능(FR-603·803)은 기본 범위에서 제외. 테이블과 엔티티는 향후 기능을 위해 유지한다.
+
 | No  | 컬럼명        | 논리명   | 타입         | PK  | FK  | NULL | 기본값            | 설명                           |
 |-----|---------------|----------|--------------|-----|-----|------|-------------------|--------------------------------|
 | 1   | REPORT_ID     | 신고ID   | BIGINT       | Y   |     | N    | AUTO_INCREMENT    |                                |
@@ -221,6 +224,8 @@ GitHub·Notion에서는 그대로 그림으로 보이고, ERDCloud·dbdiagram에
 (TARGET_TYPE, TARGET_ID, REPORTER_ID)는 UNIQUE. 대상 테이블이 둘이라 TARGET_ID에는 DB FK를 걸지 않는다.
 
 ### 4.11 UPLOAD_FILE (업로드 파일)
+
+> v1.2: 이미지 업로드(FR-701)는 기본 범위에서 제외. 테이블과 엔티티는 향후 기능을 위해 유지한다.
 
 | No  | 컬럼명        | 논리명     | 타입         | PK  | FK  | NULL | 기본값            | 설명                           |
 |-----|---------------|------------|--------------|-----|-----|------|-------------------|--------------------------------|
@@ -270,24 +275,24 @@ GitHub·Notion에서는 그대로 그림으로 보이고, ERDCloud·dbdiagram에
 | 2   | MEMBER    | UK_MEMBER_USERNAME                  | USERNAME                            | UNIQUE | 블로그 주소 조회                               |
 | 3   | CATEGORY  | UK_CATEGORY_NAME / UK_CATEGORY_SLUG | NAME / SLUG                         | UNIQUE |                                                |
 | 4   | POST      | IDX_POST_FEED                       | STATUS, HIDDEN_YN, PUBLISHED_AT     | 복합   | 피드 최신순                                    |
-| 5   | POST      | IDX_POST_CATEGORY                   | CATEGORY_ID, STATUS, PUBLISHED_AT   | 복합   | 카테고리별 목록, 같은 카테고리의 글            |
-| 6   | POST      | IDX_POST_WRITER                     | WRITER_ID, STATUS, CREATED_AT       | 복합   | 블로그 페이지, 내 글 관리, 작성자 통계 대상 글 |
+| 5   | POST      | IDX_POST_CATEGORY                   | CATEGORY_ID, STATUS, PUBLISHED_AT   | 복합   | 카테고리별 목록                                |
+| 6   | POST      | IDX_POST_WRITER                     | WRITER_ID, STATUS, CREATED_AT       | 복합   | 블로그 페이지(피드 작성자 조건), 내 글 관리    |
 | 7   | TAG       | UK_TAG_NAME                         | NAME                                | UNIQUE | 태그 재사용                                    |
 | 8   | POST_TAG  | UK_POST_TAG                         | POST_ID, TAG_ID                     | UNIQUE | 중복 연결 방지                                 |
 | 9   | POST_TAG  | IDX_POST_TAG_TAG                    | TAG_ID, POST_ID                     | 복합   | 태그별 글 조회                                 |
 | 10  | COMMENT   | IDX_COMMENT_POST                    | POST_ID, PARENT_ID, CREATED_AT      | 복합   | 글별 댓글 계층 조회                            |
 | 11  | POST_LIKE | UK_POST_LIKE                        | POST_ID, MEMBER_ID                  | UNIQUE | 중복 좋아요 방지                               |
 | 12  | BOOKMARK  | UK_BOOKMARK                         | POST_ID, MEMBER_ID                  | UNIQUE | 중복 북마크 방지                               |
-| 13  | BOOKMARK  | IDX_BOOKMARK_MEMBER                 | MEMBER_ID, CREATED_AT               | 복합   | 내 북마크 목록                                 |
+| 13  | BOOKMARK  | IDX_BOOKMARK_MEMBER                 | MEMBER_ID, CREATED_AT               | 복합   | 회원별 북마크 조회 (내 북마크 목록은 v1.2 제외) |
 | 14  | POST_VIEW | UK_POST_VIEW                        | POST_ID, VIEWER_KEY, VIEW_DATE      | UNIQUE | 하루 1회 집계                                  |
-| 15  | REPORT    | UK_REPORT                           | TARGET_TYPE, TARGET_ID, REPORTER_ID | UNIQUE | 중복 신고 방지                                 |
-| 16  | REPORT    | IDX_REPORT_STATUS                   | STATUS, CREATED_AT                  | 복합   | 관리자 신고 목록                               |
-| 17  | POST_VIEW | IDX_POST_VIEW_DATE                  | VIEW_DATE, POST_ID                  | 복합   | 작성자 통계: 기간별 일자 조회 수 집계          |
-| 18  | POST_LIKE | IDX_POST_LIKE_CREATED               | POST_ID, CREATED_AT                 | 복합   | 작성자 통계: 일자별 좋아요 수 집계             |
+| 15  | REPORT    | UK_REPORT                           | TARGET_TYPE, TARGET_ID, REPORTER_ID | UNIQUE | 중복 신고 방지 (엔티티에 선언, 기능은 v1.2 제외) |
+| 16  | REPORT    | IDX_REPORT_STATUS                   | STATUS, CREATED_AT                  | 복합   | 관리자 신고 목록 (v1.2 보류)                   |
+| 17  | POST_VIEW | IDX_POST_VIEW_DATE                  | VIEW_DATE, POST_ID                  | 복합   | 작성자 통계 집계 (v1.2 보류)                   |
+| 18  | POST_LIKE | IDX_POST_LIKE_CREATED               | POST_ID, CREATED_AT                 | 복합   | 작성자 통계 집계 (v1.2 보류)                   |
 
 인덱스는 처음부터 다 만들지 말고, 슬로우 쿼리 로그로 느린 쿼리를 확인한 뒤 추가하면서 EXPLAIN 결과와 응답 시간 전후를 기록하면 명세의 "슬로우 쿼리 개선" 항목을 채울 수 있다.
 
-작성자 통계(FR-308)와 같은 카테고리의 글(FR-309)은 새 테이블 없이 기존 테이블로 처리한다. 통계는 작성자의 글(POST.WRITER_ID) 기준으로 POST_VIEW와 POST_LIKE를 일자별로 GROUP BY 집계하고(인덱스 17·18), 같은 카테고리의 글은 IDX_POST_CATEGORY로 조회한다. 통계 집계 쿼리는 데이터가 쌓일수록 느려지기 쉬워서, 슬로우 쿼리 개선 전후 비교 대상으로 쓰기 좋다.
+v1.2에서 작성자 통계(FR-308)와 같은 카테고리의 글(FR-309)은 기본 범위에서 제외했다. 통계 전용 인덱스 17·18은 보류하고, 슬로우 쿼리 개선 전후 비교는 피드 조회(IDX_POST_FEED·IDX_POST_CATEGORY·IDX_POST_TAG_TAG)를 대상으로 한다.
 
 ## 7. 코드 정의 (Java Enum)
 
