@@ -40,8 +40,15 @@ public class AuthDto {
 
     /** [API-002] 로그인 요청 */
     public record LoginRequest(
-            @NotBlank(message = "이메일은 필수입니다.") String email,
-            @NotBlank(message = "비밀번호는 필수입니다.") String password) {
+
+            // 이메일 필수 입력 및 형식 검증
+            @NotBlank(message = "이메일은 필수입니다.")
+            @Email(message = "이메일 형식이 올바르지 않습니다.")
+            String email,
+
+            // 비밀번호 필수 입력 검증
+            @NotBlank(message = "비밀번호는 필수입니다.")
+            String password) {
     }
 
     /** [API-002] 로그인 응답 */

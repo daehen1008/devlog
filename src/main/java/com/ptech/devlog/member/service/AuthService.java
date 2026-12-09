@@ -1,13 +1,21 @@
 package com.ptech.devlog.member.service;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.ptech.devlog.global.exception.BusinessException;
+import com.ptech.devlog.global.exception.ErrorCode;
+import com.ptech.devlog.global.security.JwtProvider;
+import com.ptech.devlog.member.dto.AuthDto;
+import com.ptech.devlog.member.entity.Member;
+import com.ptech.devlog.member.entity.MemberStatus;
+import com.ptech.devlog.member.repository.MemberRepository;
 
 import lombok.RequiredArgsConstructor;
 
 /**
  * 회원가입·로그인·중복 확인 (API-001 ~ 003)
- * TODO: MemberRepository, PasswordEncoder, JwtProvider 주입
  *
  * 조회 메서드는 클래스 기본값(readOnly = true)을 따르고,
  * 저장·수정·삭제 메서드에는 @Transactional을 따로 붙인다.
@@ -17,6 +25,72 @@ import lombok.RequiredArgsConstructor;
 @Transactional(readOnly = true)
 public class AuthService {
 
-    // TODO: Repository 주입 후 컨트롤러의 TODO에 적힌 메서드를 구현
+    // 데이터베이스에서 회원 정보를 조회하기 위한 Repository
+    private final MemberRepository memberRepository;
 
+    // 입력한 비밀번호와 DB에 저장된 비밀번호 해시를 비교
+    private final PasswordEncoder passwordEncoder;
+
+    // JWT 토큰 생성 및 검증을 담당하는 클래스
+    private final JwtProvider jwtProvider;
+
+    /**
+     * [API-002] 로그인
+     * 이메일, 비밀번호 및 회원 상태를 확인하고
+     * 로그인 성공 시 JWT 액세스 토큰을 반환한다.
+     */
+    @Transactional
+    public AuthDto.LoginResponse login(AuthDto.LoginRequest request) {
+
+        // 1. 이메일로 회원 조회
+        // 해당 이메일이 존재하지 않으면 401 LOGIN_FAILED 반환
+        Member member = memberRepository.findByEmail(request.email())
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.LOGIN_FAILED));
+
+        // 2. 입력한 비밀번호와 DB에 저장된 비밀번호 해시 비교
+        // 비밀번호가 일치하지 않으면 401 LOGIN_FAILED 반환
+        if (!passwordEncoder.matches(
+                request.password(), member.getPassword())) {
+
+            throw new BusinessException(ErrorCode.LOGIN_FAILED);
+        }
+
+        // 3. 탈퇴 회원은 로그인할 수 없음
+        if (member.getStatus() == MemberStatus.WITHDRAWN) {
+            throw new BusinessException(ErrorCode.LOGIN_FAILED);
+        }
+     // 4. 정지 회원은 로그인할 수 없음
+        if (member.getStatus() == MemberStatus.SUSPENDED) {
+            throw new BusinessException(ErrorCode.ACCOUNT_SUSPENDED);
+        }
+
+        // 5. 로그인 성공 시 마지막 로그인 시간 갱신
+        // JPA 변경 감지를 통해 DB에 자동으로 반영된다.
+        member.updateLastLoginAt();
+
+        // 6. 회원 번호와 권한을 이용하여 JWT 토큰 생성
+        String accessToken = jwtProvider.generateToken(
+                member.getId(), member.getRole());
+
+        // 7. 로그인 응답에 포함할 회원 정보 생성
+        AuthDto.LoginMember loginMember = new AuthDto.LoginMember(
+                member.getId(),
+                member.getUsername(),
+                member.getNickname(),
+                member.getRole()
+        );
+
+        // 8. JWT 토큰과 회원 정보를 로그인 응답 DTO로 반환
+        return new AuthDto.LoginResponse(
+                accessToken,
+                "Bearer",
+                jwtProvider.getExpiresIn(),
+                loginMember
+        );
+    }
+
+    // TODO [API-001] 회원가입 구현
+
+    // TODO [API-003] 이메일·아이디 중복 확인 구현
 }

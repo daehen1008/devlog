@@ -9,7 +9,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+//이메일 조회 시 회원이 존재하지 않는 경우를 안전하게 처리하기 위해 사용
+import java.util.Optional;
+
 public interface MemberRepository extends JpaRepository<Member, Long> {
+
+    /** [API-002] 로그인용 이메일 조회 */
+    Optional<Member> findByEmail(String email);
 
     /** [API-401] 관리자 회원 검색 - null인 조건은 무시 */
     @Query("""
