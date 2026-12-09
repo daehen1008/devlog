@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import com.ptech.devlog.global.response.ApiResponse;
 import com.ptech.devlog.global.response.PageResponse;
@@ -32,6 +33,7 @@ import lombok.RequiredArgsConstructor;
  *
  * 구현 방법: 각 메서드의 TODO 줄처럼 서비스 메서드를 만들고 호출 결과를 ApiResponse.ok(...)에 담는다.
  */
+
 @Tag(name = "회원", description = "내 정보·작성자 신청·내 글/북마크·작성자 통계 (API-011 ~ 018)")
 @RestController
 @RequestMapping("/api/members/me")
