@@ -17,8 +17,6 @@ import com.ptech.devlog.global.response.PageResponse;
 import com.ptech.devlog.member.dto.MemberDto;
 import com.ptech.devlog.member.service.MemberService;
 import com.ptech.devlog.post.entity.PostStatus;
-import com.ptech.devlog.stats.dto.StatsDto;
-import com.ptech.devlog.stats.service.StatsService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,20 +26,19 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 회원 API: 내 정보·작성자 신청·내 글/북마크·작성자 통계 (API-011 ~ 018)
+ * 회원 API: 내 정보·작성자 신청·내 글 관리 (API-011 ~ 016)
  * 응답은 모두 ApiResponse(success, code, message, data) 형식
  *
  * 구현 방법: 각 메서드의 TODO 줄처럼 서비스 메서드를 만들고 호출 결과를 ApiResponse.ok(...)에 담는다.
  */
 
-@Tag(name = "회원", description = "내 정보·작성자 신청·내 글/북마크·작성자 통계 (API-011 ~ 018)")
+@Tag(name = "회원", description = "내 정보·작성자 신청·내 글 관리 (API-011 ~ 016)")
 @RestController
 @RequestMapping("/api/members/me")
 @RequiredArgsConstructor
 public class MemberController {
 
     private final MemberService memberService;
-    private final StatsService statsService;
 
     @Operation(summary = "[API-011] 내 정보 조회", description = "권한: 회원")
     @GetMapping
@@ -96,25 +93,6 @@ public class MemberController {
             @RequestParam(defaultValue = "10") int size) {
         // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
         // TODO [API-016] return ApiResponse.ok(memberService.getMyPosts(loginMemberId, status, page, size));
-        return ApiResponse.ok(null);
-    }
-
-    @Operation(summary = "[API-017] 내 북마크 목록", description = "권한: 회원 · 북마크한 최신순")
-    @GetMapping("/bookmarks")
-    public ApiResponse<PageResponse<MemberDto.BookmarkItem>> getMyBookmarks(
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-017] return ApiResponse.ok(memberService.getMyBookmarks(loginMemberId, page, size));
-        return ApiResponse.ok(null);
-    }
-
-    @Operation(summary = "[API-018] 작성자 통계", description = "권한: WRITER · period: week(최근 7일) / month(최근 30일)")
-    @GetMapping("/stats")
-    public ApiResponse<StatsDto.StatsResponse> getMyStats(
-            @RequestParam(defaultValue = "week") String period) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-018] return ApiResponse.ok(statsService.getWriterStats(loginMemberId, period));
         return ApiResponse.ok(null);
     }
 }

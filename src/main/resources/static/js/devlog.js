@@ -15,10 +15,9 @@
     'myposts': '/my/posts',
     'auth': '/login',
     'mypage': '/mypage',
-    'stats': '/my/stats',
     'admin-members': '/admin/members',
     'admin-writers': '/admin/writer-applications',
-    'admin-reports': '/admin/reports',
+    'admin-contents': '/admin/contents',
     'admin-categories': '/admin/categories'
   };
 

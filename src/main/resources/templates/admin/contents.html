@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<!--
+  A-03 콘텐츠 관리 (글·댓글 숨김·해제, API-411·412)
+  - v1.2에서 신고 관리를 빼고, 관리자가 글·댓글을 직접 숨김·해제하는 화면으로 바꿈
+  - 지금은 화면 프로토타입의 예시 데이터를 그대로 넣은 정적 화면
+  - TODO: API 구현 후 예시 데이터를 서버 데이터(th:each, th:text) 또는 fetch 호출로 바꾸기
+-->
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('콘텐츠 관리')}"></head>
+<body>
+<div class="admin">
+  <nav th:replace="~{layout/fragments :: side('admin-contents')}"></nav>
+  <main class="amain">
+    <h1 style="font-size:26px">콘텐츠 관리</h1>
+    <div class="row" style="margin-bottom:16px"><span class="chip on">글</span><span class="chip">댓글</span><input class="search" placeholder="제목·내용 검색" aria-label="콘텐츠 검색"></div>
+    <div class="tbl">
+      <table>
+        <thead>
+          <tr>
+            <th>작성일</th>
+            <th>대상</th>
+            <th>제목·내용</th>
+            <th>작성자</th>
+            <th>상태</th>
+            <th>관리</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>2026.12.03</td>
+            <td><span class="badge">글</span></td>
+            <td>내 블로그 구독하면 쿠폰 드려요</td>
+            <td>writer2</td>
+            <td><span class="badge">공개</span></td>
+            <td><button class="btn danger s" data-act="toast" data-msg="글을 숨겼어요">숨김</button></td>
+          </tr>
+          <tr>
+            <td>2026.12.03</td>
+            <td><span class="badge">댓글</span></td>
+            <td>홍보 링크 → http://...</td>
+            <td>user1</td>
+            <td><span class="badge dark">숨김</span></td>
+            <td><button class="btn sec s" data-act="toast" data-msg="숨김을 해제했어요">숨김 해제</button></td>
+          </tr>
+          <tr>
+            <td>2026.12.02</td>
+            <td><span class="badge">글</span></td>
+            <td>JPA N+1 문제, fetch join으로 해결하기</td>
+            <td>writer1</td>
+            <td><span class="badge">공개</span></td>
+            <td><button class="btn danger s" data-act="toast" data-msg="글을 숨겼어요">숨김</button></td>
+          </tr>
+          <tr>
+            <td>2026.12.02</td>
+            <td><span class="badge">댓글</span></td>
+            <td>이런 글은 왜 쓰는 거예요?</td>
+            <td>writer1</td>
+            <td><span class="badge">공개</span></td>
+            <td><button class="btn danger s" data-act="toast" data-msg="댓글을 숨겼어요">숨김</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="mut sm">숨긴 글·댓글은 사용자 화면에 보이지 않고, 숨김 해제하면 다시 보입니다. 관리자는 글 내용을 수정하지 않습니다.</p>
+  </main>
+</div>
+<div th:replace="~{layout/fragments :: toast}"></div>
+<script th:src="@{/js/devlog.js}"></script>
+</body>
+</html>
