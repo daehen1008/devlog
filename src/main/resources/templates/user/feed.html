@@ -13,7 +13,7 @@
     <div class="tabs"><button class="tab on" data-sort="latest">최신</button><button class="tab " data-sort="popular">인기</button></div><input class="search" placeholder="제목·요약 검색" value="" data-act="search" aria-label="글 검색">
   </div>
   <div class="row" style="margin-top:16px"><button class="chip on" data-cat="전체">전체</button><button class="chip " data-cat="백엔드">백엔드</button><button class="chip " data-cat="프론트엔드">프론트엔드</button><button class="chip " data-cat="DevOps">DevOps</button><button class="chip " data-cat="CS">CS</button><button class="chip " data-cat="AI·데이터">AI·데이터</button><button class="chip " data-cat="커리어·회고">커리어·회고</button></div>
-  <div class="feed">
+  <div class="feed" style="grid-template-columns:minmax(0,1fr)">
     <div>
       <div class="grid">
         <article class="card" data-post="1">
@@ -54,10 +54,6 @@
       </div>
       <div class="pager"><span>&lt;</span><span class="on">1</span><span>2</span><span>3</span><span>&gt;</span></div>
     </div>
-    <aside>
-      <h3>인기 태그</h3>
-      <div class="row"><button class="chip " data-tag="spring">#spring</button><button class="chip " data-tag="jpa">#jpa</button><button class="chip " data-tag="docker">#docker</button><button class="chip " data-tag="react">#react</button><button class="chip " data-tag="mysql">#mysql</button><button class="chip " data-tag="kubernetes">#kubernetes</button><button class="chip " data-tag="redis">#redis</button><button class="chip " data-tag="querydsl">#querydsl</button></div>
-    </aside>
   </div>
 </main>
 <div th:replace="~{layout/fragments :: toast}"></div>

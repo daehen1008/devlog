@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
  * 화면(Thymeleaf) 컨트롤러
  * REST API(/api/**)와 분리해서, 화면 주소 → 템플릿 연결만 담당
  *
- * 화면 ID는 요구사항 명세서·피그마 와이어프레임 기준 (U-01 ~ U-08, A-01 ~ A-04)
+ * 화면 ID는 요구사항 명세서·피그마 와이어프레임 기준 (U-01 ~ U-07, A-01 ~ A-04)
  * TODO: API 구현 후 필요한 화면은 Model에 데이터를 담거나, 화면에서 fetch로 API 호출
  */
 @Controller
@@ -62,12 +62,6 @@ public class PageController {
         return "user/mypage";
     }
 
-    /** U-08 작성자 통계 */
-    @GetMapping("/my/stats")
-    public String stats() {
-        return "user/stats";
-    }
-
     /** 관리자 첫 화면 → 회원 관리로 이동 */
     @GetMapping("/admin")
     public String admin() {
@@ -86,10 +80,10 @@ public class PageController {
         return "admin/writer-applications";
     }
 
-    /** A-03 신고 관리 */
-    @GetMapping("/admin/reports")
-    public String adminReports() {
-        return "admin/reports";
+    /** A-03 콘텐츠 관리 (글·댓글 숨김) */
+    @GetMapping("/admin/contents")
+    public String adminContents() {
+        return "admin/contents";
     }
 
     /** A-04 카테고리 관리 */
