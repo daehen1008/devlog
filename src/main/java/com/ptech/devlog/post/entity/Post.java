@@ -9,6 +9,8 @@ import com.ptech.devlog.global.entity.BaseTimeEntity;
 import com.ptech.devlog.member.entity.Member;
 
 import com.ptech.devlog.category.entity.Category;
+import com.ptech.devlog.global.exception.BusinessException;
+import com.ptech.devlog.global.exception.ErrorCode;
 
 @Entity
 @Table(name = "post")
@@ -75,9 +77,12 @@ public class Post extends BaseTimeEntity {
         this.content = content;
         this.summary = summary;
         this.thumbnailUrl = thumbnailUrl;
-        // [수정] 처음부터 발행으로 만들면 published_at도 같이 채움
+        // 작성할 때는 DRAFT 또는 PUBLISHED만 가능 (API-103)
+        // 처음부터 발행이면 상태 전환 규칙을 거쳐 published_at도 같이 채움
         if (status == PostStatus.PUBLISHED) {
-            publish();
+            changeStatus(PostStatus.PUBLISHED);
+        } else if (status != null && status != PostStatus.DRAFT) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
     }
 
@@ -92,12 +97,28 @@ public class Post extends BaseTimeEntity {
         this.thumbnailUrl = thumbnailUrl;
     }
 
-    /** 발행 (최초 발행 시각은 한 번만 기록) */
-    public void publish() {
-        this.status = PostStatus.PUBLISHED;
-        if (this.publishedAt == null) {
+    /**
+     * 글 상태 변경 (API-105) - 전환 규칙은 PostStatus.canChangeTo (요구사항 4.2)
+     * - 규칙 위반: 409 INVALID_POST_STATUS_TRANSITION
+     * - 발행할 때 본문·카테고리가 비어 있으면: 400 INVALID_INPUT
+     * - 다시 공개해도 최초 발행일은 유지
+     * - 삭제(DELETED)로 바꾸면 deleted_at 기록
+     */
+    public void changeStatus(PostStatus next) {
+        if (!this.status.canChangeTo(next)) {
+            throw new BusinessException(ErrorCode.INVALID_POST_STATUS_TRANSITION);
+        }
+        if (next == PostStatus.PUBLISHED
+                && (this.content == null || this.content.isBlank() || this.category == null)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+        if (next == PostStatus.PUBLISHED && this.publishedAt == null) {
             this.publishedAt = LocalDateTime.now();
         }
+        if (next == PostStatus.DELETED) {
+            this.deletedAt = LocalDateTime.now();
+        }
+        this.status = next;
     }
 
     /** 관리자 숨김 (신고 처리 등) */
@@ -114,15 +135,13 @@ public class Post extends BaseTimeEntity {
         return "Y".equals(this.hiddenYn);
     }
 
-    /** 삭제 (soft delete) */
+    /** 삭제 (API-106, 소프트 삭제) - 상태 DELETED + deleted_at 기록 */
     public void softDelete() {
-        if (this.deletedAt == null) {
-            this.deletedAt = LocalDateTime.now();
-        }
+        changeStatus(PostStatus.DELETED);
     }
 
     public boolean isDeleted() {
-        return this.deletedAt != null;
+        return this.status == PostStatus.DELETED;
     }
 
     public boolean isWrittenBy(Long memberId) {
