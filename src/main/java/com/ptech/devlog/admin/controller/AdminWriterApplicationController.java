@@ -41,8 +41,8 @@ public class AdminWriterApplicationController {
             @RequestParam(defaultValue = "PENDING") WriterApplyStatus status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        // TODO [API-404] return ApiResponse.ok(memberService.getWriterApplications(status, page, size));
-        return ApiResponse.ok(null);
+        // TODO [API-404] 
+    	return ApiResponse.ok(memberService.getWriterApplications(status, page, size));
     }
 
     @Operation(summary = "[API-405] 작성자 신청 처리", description = "권한: ADMIN · 승인하면 역할이 USER → WRITER · 오류: 404 MEMBER_NOT_FOUND, 409(대기 중인 신청 없음)")
@@ -50,7 +50,7 @@ public class AdminWriterApplicationController {
     public ApiResponse<AdminDto.WriterApplicationProcessResponse> processApplication(
             @PathVariable Long memberId,
             @Valid @RequestBody AdminDto.WriterApplicationProcessRequest request) {
-        // TODO [API-405] return ApiResponse.ok(memberService.processWriterApplication(memberId, request));
-        return ApiResponse.ok(null);
+        // TODO [API-405] 
+    	return ApiResponse.ok(memberService.processWriterApplication(memberId, request));
     }
 }

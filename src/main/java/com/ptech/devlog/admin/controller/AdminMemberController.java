@@ -54,7 +54,7 @@ public class AdminMemberController {
     public ApiResponse<Void> changeStatus(
             @PathVariable Long memberId,
             @Valid @RequestBody AdminDto.MemberStatusChangeRequest request) {
-        // TODO [API-403] return ApiResponse.ok(memberService.changeStatus(memberId, request));
+        memberService.changeStatus(memberId, request.status());
         return ApiResponse.ok();
     }
 }
