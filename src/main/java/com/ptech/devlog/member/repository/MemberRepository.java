@@ -2,6 +2,7 @@ package com.ptech.devlog.member.repository;
 
 import com.ptech.devlog.member.entity.Member;
 import com.ptech.devlog.member.entity.MemberStatus;
+import com.ptech.devlog.member.entity.WriterApplyStatus;
 import com.ptech.devlog.member.entity.MemberRole;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,4 +32,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
                                 @Param("role") MemberRole role,
                                 @Param("status") MemberStatus status,
                                 Pageable pageable);
+    
+    /** [API-404] 작성자 신청 상태별 회원 조회 */
+    Page<Member> findByWriterApplyStatus(WriterApplyStatus writerApplyStatus, Pageable pageable);
 }
