@@ -42,5 +42,5 @@ public class MemberService {
         return PageResponse.from(result.map(AdminDto.MemberItem::from));
     }
 
-    // TODO: 나머지 API-011 ~ 017, 402 ~ 405 메서드 구현
+    // TODO: 나머지 API-011 ~ 016, 403 ~ 405 메서드 구현
 }

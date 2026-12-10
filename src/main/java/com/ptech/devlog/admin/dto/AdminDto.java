@@ -42,10 +42,6 @@ public class AdminDto {
         }
     }
 
-    /** [API-402] 회원 역할 변경 요청 */
-    public record RoleChangeRequest(@NotNull(message = "역할은 필수입니다.") MemberRole role) {
-    }
-
     /** [API-403] 회원 정지·해제 요청 (ACTIVE / SUSPENDED) */
     public record MemberStatusChangeRequest(
             @NotNull(message = "상태는 필수입니다.") MemberStatus status,

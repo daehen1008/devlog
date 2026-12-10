@@ -49,16 +49,6 @@ public class AdminMemberController {
         // return ApiResponse.ok(null);
     }
 
-    @Operation(summary = "[API-402] 회원 역할 변경", description = "권한: ADMIN · 자기 자신의 역할은 변경 불가(403)")
-    @PatchMapping("/{memberId}/role")
-    public ApiResponse<Void> changeRole(
-            @PathVariable Long memberId,
-            @Valid @RequestBody AdminDto.RoleChangeRequest request) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-402] return ApiResponse.ok(memberService.changeRole(loginMemberId, memberId, request));
-        return ApiResponse.ok();
-    }
-
     @Operation(summary = "[API-403] 회원 정지·해제", description = "권한: ADMIN · SUSPENDED(정지) / ACTIVE(해제), 정지 회원은 로그인 불가")
     @PatchMapping("/{memberId}/status")
     public ApiResponse<Void> changeStatus(
