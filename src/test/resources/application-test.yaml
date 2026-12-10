@@ -1,0 +1,26 @@
+spring:
+  datasource:
+    # 테스트 전용 MySQL 데이터베이스 연결
+    url: jdbc:mysql://localhost:3306/devlog_test?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+
+    # 기존 .env 계정 정보 사용
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      # 테스트 전용 DB의 테이블 생성 및 갱신
+      ddl-auto: update
+
+    open-in-view: false
+
+  test:
+    database:
+      # H2 대신 설정한 MySQL 데이터베이스 사용
+      replace: none
+
+  sql:
+    init:
+      # 초기 SQL 데이터 자동 삽입 방지
+      mode: never

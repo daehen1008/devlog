@@ -89,8 +89,50 @@ public class AuthService {
                 loginMember
         );
     }
+    
+    /**
+     * [API-001] 회원가입
+     * 이메일 및 아이디 중복 확인 후 비밀번호를 암호화하고
+     * 신규 회원 정보를 데이터베이스에 저장한다.
+     */
+    @Transactional
+    public AuthDto.SignupResponse signup(AuthDto.SignupRequest request) {
 
-    // TODO [API-001] 회원가입 구현
+        // 1. 이메일 중복 확인
+        // 이미 존재하는 이메일이면 409 DUPLICATE_EMAIL 반환
+        if (memberRepository.existsByEmail(request.email())) {
+            throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
+        }
+
+        // 2. 아이디 중복 확인
+        // 이미 존재하는 아이디이면 409 DUPLICATE_USERNAME 반환
+        if (memberRepository.existsByUsername(request.username())) {
+            throw new BusinessException(ErrorCode.DUPLICATE_USERNAME);
+        }
+
+        // 3. 비밀번호 BCrypt 암호화(단방향 해싱)
+        String encodedPassword = passwordEncoder.encode(request.password());
+
+        // 4. 신규 회원 객체 생성
+        // 기본 권한: USER
+        // 기본 회원 상태: ACTIVE
+        // 기본 작성자 신청 상태: NONE
+        Member member = Member.builder()
+                .email(request.email())
+                .password(encodedPassword)
+                .username(request.username())
+                .nickname(request.nickname())
+                .build();
+
+        // 5. 신규 회원 정보를 데이터베이스에 저장
+        Member savedMember = memberRepository.save(member);
+
+        // 6. 회원 번호와 아이디를 응답 DTO로 반환
+        return new AuthDto.SignupResponse(
+                savedMember.getId(),
+                savedMember.getUsername()
+        );
+    }
 
     // TODO [API-003] 이메일·아이디 중복 확인 구현
 }
