@@ -1,7 +1,10 @@
 package com.ptech.devlog.member.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -11,9 +14,11 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -23,17 +28,9 @@ import com.ptech.devlog.global.security.JwtProvider;
 import com.ptech.devlog.member.dto.AuthDto;
 import com.ptech.devlog.member.entity.Member;
 import com.ptech.devlog.member.entity.MemberRole;
-import com.ptech.devlog.member.repository.MemberRepository;
-
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertNull;
-
-import org.mockito.ArgumentCaptor;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-
 import com.ptech.devlog.member.entity.MemberStatus;
 import com.ptech.devlog.member.entity.WriterApplyStatus;
+import com.ptech.devlog.member.repository.MemberRepository;
 
 /**
  * 회원가입 및 로그인 서비스 단위 테스트
