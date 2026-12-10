@@ -16,6 +16,12 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     /** [API-002] 로그인용 이메일 조회 */
     Optional<Member> findByEmail(String email);
+    
+    /** [API-001, API-003] 이메일 중복 확인 */
+    boolean existsByEmail(String email);
+
+    /** [API-001, API-003] 아이디 중복 확인 */
+    boolean existsByUsername(String username);
 
     /** [API-401] 관리자 회원 검색 - null인 조건은 무시 */
     @Query("""

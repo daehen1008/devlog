@@ -39,9 +39,14 @@ public class AuthController {
     @PostMapping("/signup")
     public ApiResponse<AuthDto.SignupResponse> signup(
             @Valid @RequestBody AuthDto.SignupRequest request) {
-        // TODO [API-001] return ApiResponse.ok(authService.signup(request));
-        return ApiResponse.ok(null);
+
+        // [API-001] AuthService에 회원가입 요청 전달
+        // 이메일 및 아이디 중복 확인
+        // 비밀번호 BCrypt 해싱 및 신규 회원 정보 저장
+        // 회원가입 성공 결과를 공통 API 응답 형식으로 반환
+        return ApiResponse.ok(authService.signup(request));
     }
+    
     @Operation(summary = "[API-002] 로그인", description = "권한: 전체 · JWT 액세스 토큰 발급 (1시간) · 오류: 401 LOGIN_FAILED, 403 ACCOUNT_SUSPENDED")
     @PostMapping("/login")
     public ApiResponse<AuthDto.LoginResponse> login(
