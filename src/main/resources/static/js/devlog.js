@@ -58,10 +58,82 @@
     }
   });
 
-  // 폼은 아직 서버로 보내지 않음
-  document.addEventListener('submit', (e) => {
-    e.preventDefault();
-    toast('API 연결 전이에요');
+  // [API-002] 로그인 API 연결
+  document.addEventListener('submit', async (e) => {
+
+      e.preventDefault();
+
+      // 로그인 이외의 폼은 기존 동작 유지
+      if (e.target.dataset.form !== 'login') {
+          toast('API 연결 전이에요');
+          return;
+      }
+
+      // 1. 로그인 입력값 및 화면 요소 가져오기
+      const email = $('#loginEmail').value.trim();
+      const password = $('#loginPassword').value;
+      const loginError = $('#loginError');
+      const loginButton = $('#loginButton');
+
+      // 2. 기존 오류 메시지 초기화
+      loginError.textContent = '';
+      loginError.hidden = true;
+
+      // 중복 로그인 요청 방지
+      if (loginButton.disabled) return;
+      loginButton.disabled = true;
+
+      try {
+
+          // 3. 백엔드 로그인 API 호출
+          const response = await fetch('/api/auth/login', {
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                  email: email,
+                  password: password
+              })
+          });
+
+          // 4. 서버 응답을 JSON으로 변환
+          const result = await response.json();
+
+          // 5. 로그인 실패 시 서버 오류 메시지 표시
+          if (!response.ok || !result.success) {
+              loginError.textContent = result.message;
+              loginError.hidden = false;
+              return;
+          }
+
+          // 6. 로그인 성공 시 JWT 토큰과 회원 정보 저장
+          sessionStorage.setItem(
+              'accessToken',
+              result.data.accessToken
+          );
+
+          sessionStorage.setItem(
+              'loginMember',
+              JSON.stringify(result.data.member)
+          );
+
+          // 7. 메인 피드 화면으로 이동
+          location.href = '/';
+
+      } catch (error) {
+
+          // 서버 연결 또는 통신 오류 처리
+          loginError.textContent =
+              '서버와 통신하는 중 오류가 발생했습니다.';
+
+          loginError.hidden = false;
+
+      } finally {
+
+          // 로그인 버튼 다시 활성화
+          loginButton.disabled = false;
+      }
   });
 
   // 글쓰기 화면: 제목·본문 입력 시 오른쪽 미리보기 갱신
