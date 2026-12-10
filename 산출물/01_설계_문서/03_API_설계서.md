@@ -2,14 +2,14 @@
 
 작성일: 2026-12-03
 
-> 기본 프로젝트 API 35개입니다 (v1.2에서 팀원 감소로 46개 → 35개로 축소, 제외 목록은 4.1 참고). 이 문서는 구현 전 설계 기준이고, 구현하면서 springdoc-openapi(Swagger)로 같은 내용을 자동 문서화합니다. 요구사항 ID와 테이블은 요구사항 명세서·ERD 설계서 v1.2를 따릅니다.
+> 기본 프로젝트 API 34개입니다 (v1.2에서 팀원 감소로 46개 → 35개로 축소, v1.3에서 회원 역할 변경 제외로 34개, 제외 목록은 4.1 참고). 이 문서는 구현 전 설계 기준이고, 구현하면서 springdoc-openapi(Swagger)로 같은 내용을 자동 문서화합니다. 요구사항 ID와 테이블은 요구사항 명세서·ERD 설계서 v1.2를 따릅니다.
 
 ## 문서 정보
 
 | 항목       | 내용                                      |
 |------------|-------------------------------------------|
 | 프로젝트명 | DevLog — 개발자 기술 블로그 플랫폼 (가칭) |
-| 문서 버전  | v1.2                                      |
+| 문서 버전  | v1.3                                      |
 | 작성자     | \[이름\]                                  |
 | 검토자     | \[팀원\]                                  |
 | 관련 문서  | 요구사항 명세서 v1.2, ERD 설계서 v1.2     |
@@ -21,6 +21,7 @@
 | v1.0 | 2026-12-03 | 개발자 기술 블로그 주제로 최초 작성                                                                               | \[이름\] |
 | v1.1 | 2026-12-03 | API-018 작성자 통계, API-111 같은 카테고리의 글, API-413 신고 상세, API-414 카테고리 순서 변경 추가 (42개 → 46개) | \[이름\] |
 | v1.2 | 2026-12-09 | 팀원 감소(5명 → 4명)에 따라 기본 범위를 API 46개 → 35개로 축소. API-017·018·022·111·302·303·304·409·410·413·414 제외, 블로그 글 목록(API-022)은 피드(API-101)의 username 조건으로 통합 | 김대현 |
+| v1.3 | 2026-12-10 | 회원 역할 변경(API-402) 제외 (35개 → 34개). 작성자 신청 승인(API-405)과 기능이 겹치고 역할·신청 상태가 어긋날 수 있어, 작성자 지정은 API-405로 일원화 | 김대현 |
 
 ## 1. 기본 정보
 
@@ -144,7 +145,6 @@ v1.2에서 이미지 업로드·신고 기능을 제외해 FILE_TYPE_NOT_ALLOWED
 | API-204 | 댓글   | 댓글 삭제               | DELETE | /api/comments/{commentId}                 | 본인 / 글 작성자 / ADMIN   | FR-404   |
 | API-301 | 분류   | 카테고리 목록           | GET    | /api/categories                           | 전체                       | FR-501   |
 | API-401 | 관리자 | 회원 목록               | GET    | /api/admin/members                        | ADMIN                      | FR-801   |
-| API-402 | 관리자 | 회원 역할 변경          | PATCH  | /api/admin/members/{memberId}/role        | ADMIN                      | FR-801   |
 | API-403 | 관리자 | 회원 정지·해제          | PATCH  | /api/admin/members/{memberId}/status      | ADMIN                      | FR-801   |
 | API-404 | 관리자 | 작성자 신청 목록        | GET    | /api/admin/writer-applications            | ADMIN                      | FR-802   |
 | API-405 | 관리자 | 작성자 신청 승인·반려   | PATCH  | /api/admin/writer-applications/{memberId} | ADMIN                      | FR-802   |
@@ -169,6 +169,7 @@ v1.2에서 이미지 업로드·신고 기능을 제외해 FILE_TYPE_NOT_ALLOWED
 | API-410 | 신고 처리 | PATCH | /api/admin/reports/{reportId} | 신고 제외에 따름 |
 | API-413 | 신고 상세 (원문 보기) | GET | /api/admin/reports/{reportId} | 신고 제외에 따름 |
 | API-414 | 카테고리 순서 변경 | PATCH | /api/admin/categories/order | 카테고리 수정(API-407)의 sortOrder로 대체 |
+| API-402 | 회원 역할 변경 (v1.3) | PATCH | /api/admin/members/{memberId}/role | 작성자 신청 승인(API-405)과 중복. 작성자 지정은 API-405로만, 문제 회원은 정지(API-403)로 처리 |
 
 제외한 기능은 회고의 "다음에 시도할 점"과 심화 프로젝트 후보로 관리한다. 컨트롤러 뼈대에 남아 있는 해당 메서드는 정리 대상이다.
 
@@ -427,12 +428,11 @@ POST /api/posts/{postId}/comments · 회원 — Request: { "content": "...", "pa
 | GET /api/admin/writer-applications (ADMIN)              | 쿼리: status(기본 PENDING), page, size                | content\[\]: memberId, username, nickname, reason, appliedAt |                                                         |
 | PATCH /api/admin/writer-applications/{memberId} (ADMIN) | { "approved": true }                                  | { "memberId": 5, "role": "WRITER", "status": "APPROVED" }    | 404 MEMBER_NOT_FOUND, 409 (대기 중인 신청 없음)         |
 
-### 5.11 \[API-401~403\] 회원 관리
+### 5.11 \[API-401, 403\] 회원 관리
 
 | API                                        | Request / 쿼리                                          | 설명                                                                                   |
 |--------------------------------------------|---------------------------------------------------------|----------------------------------------------------------------------------------------|
 | GET /api/admin/members                     | keyword(이메일·아이디·닉네임), role, status, page, size | content\[\]: memberId, email, username, nickname, role, status, createdAt, lastLoginAt |
-| PATCH /api/admin/members/{memberId}/role   | { "role": "USER" }                                      | 작성자 권한 회수 등. 자기 자신의 역할은 변경 불가 (403)                                |
 | PATCH /api/admin/members/{memberId}/status | { "status": "SUSPENDED", "reason": "스팸 게시" }        | 정지·해제(ACTIVE). 정지된 회원은 로그인 불가                                           |
 
 ### 5.12 \[API-406~408\] 카테고리 관리

@@ -49,17 +49,14 @@ function renderRows(members) {
     </tr>`).join('');
 }
 
-/** 관리 칸 모양만 (동작은 API-402, 403 구현 후 연결) */
+/**
+ * 관리 칸: 정지·해제 버튼 (동작은 API-403 구현 후 연결)
+ * 역할 변경(API-402)은 v1.3에서 제외 → 작성자 지정은 작성자 신청 승인(API-405)으로만
+ */
 function manageCell(m) {
-  const options = ['USER', 'WRITER']
-    .map(r => `<option value="${r}" ${r === m.role ? 'selected' : ''}>${r}</option>`).join('');
   const suspended = m.status === 'SUSPENDED';
-  // TODO [API-402] select 변경 시 역할 변경 요청
   // TODO [API-403] 버튼 클릭 시 정지·해제 요청
-  return `<span class="row">
-            <select class="in" style="width:auto;padding:4px 8px;font-size:13px" data-id="${m.memberId}" aria-label="역할 변경">${options}</select>
-            <button class="btn ${suspended ? 'sec' : 'danger'} s" data-id="${m.memberId}">${suspended ? '해제' : '정지'}</button>
-          </span>`;
+  return `<button class="btn ${suspended ? 'sec' : 'danger'} s" data-id="${m.memberId}">${suspended ? '해제' : '정지'}</button>`;
 }
 
 /** 페이지 버튼 그리기 (결과가 1페이지 이하여도 항상 표시) */
