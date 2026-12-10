@@ -30,11 +30,11 @@ async function loadMembers(page = 1) {
   }
 }
 
-/** 표 그리기 */
+/** 표 그리기 (화면 프로토타입 A-01 모양) */
 function renderRows(members) {
   const tbody = document.querySelector('#memberRows');
   if (members.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7">검색 결과가 없습니다.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="mut">검색 결과가 없습니다.</td></tr>`;
     return;
   }
   tbody.innerHTML = members.map(m => `
@@ -43,9 +43,9 @@ function renderRows(members) {
       <td>${m.email}</td>
       <td>${m.username}</td>
       <td>${m.nickname}</td>
-      <td><span class="badge">${m.role}</span></td>
-      <td><span class="badge">${STATUS_LABEL[m.status]}</span></td>
-      <td>${m.role === 'ADMIN' ? '-' : manageCell(m)}</td>
+      <td><span class="badge ${m.role === 'ADMIN' ? 'dark' : ''}">${m.role}</span></td>
+      <td><span class="badge ${m.status === 'SUSPENDED' ? 'red' : ''}">${STATUS_LABEL[m.status]}</span></td>
+      <td>${m.role === 'ADMIN' ? '<span class="mut">-</span>' : manageCell(m)}</td>
     </tr>`).join('');
 }
 
@@ -53,11 +53,13 @@ function renderRows(members) {
 function manageCell(m) {
   const options = ['USER', 'WRITER']
     .map(r => `<option value="${r}" ${r === m.role ? 'selected' : ''}>${r}</option>`).join('');
-  const btnText = m.status === 'SUSPENDED' ? '해제' : '정지';
+  const suspended = m.status === 'SUSPENDED';
   // TODO [API-402] select 변경 시 역할 변경 요청
   // TODO [API-403] 버튼 클릭 시 정지·해제 요청
-  return `<select data-id="${m.memberId}">${options}</select>
-          <button data-id="${m.memberId}">${btnText}</button>`;
+  return `<span class="row">
+            <select class="in" style="width:auto;padding:4px 8px;font-size:13px" data-id="${m.memberId}" aria-label="역할 변경">${options}</select>
+            <button class="btn ${suspended ? 'sec' : 'danger'} s" data-id="${m.memberId}">${suspended ? '해제' : '정지'}</button>
+          </span>`;
 }
 
 /** 페이지 버튼 그리기 (결과가 1페이지 이하여도 항상 표시) */
@@ -67,7 +69,7 @@ function renderPager(page, totalPages) {
 
   let html = `<button ${page <= 1 ? 'disabled' : ''} onclick="loadMembers(${page - 1})">&lt;</button>`;
   for (let i = 1; i <= last; i++) {
-    html += `<button class="${i === page ? 'active' : ''}" onclick="loadMembers(${i})">${i}</button>`;
+    html += `<button class="${i === page ? 'on' : ''}" onclick="loadMembers(${i})">${i}</button>`;
   }
   html += `<button ${page >= last ? 'disabled' : ''} onclick="loadMembers(${page + 1})">&gt;</button>`;
   pager.innerHTML = html;
