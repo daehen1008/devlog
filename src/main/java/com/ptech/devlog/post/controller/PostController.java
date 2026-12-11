@@ -1,7 +1,5 @@
 package com.ptech.devlog.post.controller;
 
-import java.util.List;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,12 +26,12 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 게시글 API: 피드·상세·작성·수정·상태 변경·삭제 (API-101 ~ 106, 111)
+ * 게시글 API: 피드·상세·작성·수정·상태 변경·삭제 (API-101 ~ 106)
  * 응답은 모두 ApiResponse(success, code, message, data) 형식
  *
  * 구현 방법: 각 메서드의 TODO 줄처럼 서비스 메서드를 만들고 호출 결과를 ApiResponse.ok(...)에 담는다.
  */
-@Tag(name = "게시글", description = "피드·상세·작성·수정·상태 변경·삭제 (API-101 ~ 106, 111)")
+@Tag(name = "게시글", description = "피드·상세·작성·수정·상태 변경·삭제 (API-101 ~ 106)")
 @RestController
 @RequestMapping("/api/posts")
 @RequiredArgsConstructor
@@ -41,7 +39,7 @@ public class PostController {
 
     private final PostService postService;
 
-    @Operation(summary = "[API-101] 피드 (글 목록)", description = "권한: 전체 · sort: latest / popular, period(popular일 때): week / month / all, category: slug")
+    @Operation(summary = "[API-101] 피드 (글 목록)", description = "권한: 전체 · sort: latest / popular, period(popular일 때): week / month / all, category: slug, username: 블로그 페이지 글 목록 (v1.2에서 API-022 통합)")
     @GetMapping
     public ApiResponse<PageResponse<PostDto.FeedItem>> getFeed(
             @RequestParam(defaultValue = "latest") String sort,
@@ -49,9 +47,10 @@ public class PostController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String tag,
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String username,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        // TODO [API-101] return ApiResponse.ok(postService.getFeed(sort, period, category, tag, keyword, page, size));
+        // TODO [API-101] return ApiResponse.ok(postService.getFeed(sort, period, category, tag, keyword, username, page, size));
         return ApiResponse.ok(null);
     }
 
@@ -102,14 +101,5 @@ public class PostController {
         // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
         // TODO [API-106] return ApiResponse.ok(postService.deletePost(loginMemberId, postId));
         return ApiResponse.ok();
-    }
-
-    @Operation(summary = "[API-111] 같은 카테고리의 글", description = "권한: 전체 · limit 기본 4, 최대 10 · 심화 프로젝트에서 추천 결과로 교체")
-    @GetMapping("/{postId}/related")
-    public ApiResponse<List<PostDto.FeedItem>> getRelatedPosts(
-            @PathVariable Long postId,
-            @RequestParam(defaultValue = "4") int limit) {
-        // TODO [API-111] return ApiResponse.ok(postService.getRelatedPosts(postId, limit));
-        return ApiResponse.ok(null);
     }
 }

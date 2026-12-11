@@ -42,10 +42,6 @@ public class AdminDto {
         }
     }
 
-    /** [API-402] 회원 역할 변경 요청 */
-    public record RoleChangeRequest(@NotNull(message = "역할은 필수입니다.") MemberRole role) {
-    }
-
     /** [API-403] 회원 정지·해제 요청 (ACTIVE / SUSPENDED) */
     public record MemberStatusChangeRequest(
             @NotNull(message = "상태는 필수입니다.") MemberStatus status,
@@ -57,16 +53,36 @@ public class AdminDto {
             Long memberId,
             String username,
             String nickname,
-            String reason,
-            LocalDateTime appliedAt) {
+            String writerApplyReason,
+            LocalDateTime writerAppliedAt
+    ) {
+        public static WriterApplicationItem from(Member m) {
+            return new WriterApplicationItem(
+                    m.getId(),
+                    m.getUsername(),
+                    m.getNickname(),
+                    m.getWriterApplyReason(),
+                    m.getWriterAppliedAt()
+            );
+        }
     }
 
-    /** [API-405] 작성자 신청 처리 요청 (true: 승인, false: 반려) */
-    public record WriterApplicationProcessRequest(@NotNull(message = "승인 여부는 필수입니다.") Boolean approved) {
+    /** [API-405] 작성자 신청 처리 요청: APPROVED(승인) 또는 REJECTED(반려) */
+    public record WriterApplicationProcessRequest(
+            @NotNull(message = "처리 상태는 필수입니다.")
+            WriterApplyStatus status
+    ) {
     }
 
     /** [API-405] 작성자 신청 처리 응답 */
-    public record WriterApplicationProcessResponse(Long memberId, MemberRole role, WriterApplyStatus status) {
+    public record WriterApplicationProcessResponse(
+            Long memberId,
+            WriterApplyStatus writerApplyStatus,
+            MemberRole role
+    ) {
+        public static WriterApplicationProcessResponse from(Member m) {
+            return new WriterApplicationProcessResponse(m.getId(), m.getWriterApplyStatus(), m.getRole());
+        }
     }
 
     /** [API-411, 412] 글·댓글 숨김·해제 요청 */

@@ -12,7 +12,7 @@
   <h1>마이페이지</h1>
   <section class="box stack">
     <h3>프로필</h3>
-    <div class="row" style="gap:16px"><i class="mini" style="width:88px;height:88px;margin:0"></i><span class="stack" style="display:grid;gap:6px"><button class="btn sec s">이미지 업로드</button><button class="link">이미지 제거</button></span></div><label class="field"><span>닉네임</span><input class="in" value="주니어박"></label><label class="field"><span>소개글</span><input class="in" value="Spring과 JPA를 공부하는 백엔드 개발자입니다."></label><label class="field"><span>이메일 (변경 불가)</span><input class="in" value="user1@devlog.com" disabled></label>
+    <div class="row" style="gap:16px"><i class="mini" style="width:88px;height:88px;margin:0"></i><label class="field" style="flex:1"><span>프로필 이미지 URL (선택)</span><input class="in" placeholder="https://..."></label></div><label class="field"><span>닉네임</span><input class="in" value="주니어박"></label><label class="field"><span>소개글</span><input class="in" value="Spring과 JPA를 공부하는 백엔드 개발자입니다."></label><label class="field"><span>이메일 (변경 불가)</span><input class="in" value="user1@devlog.com" disabled></label>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="toast" data-msg="저장했어요">저장</button></div>
   </section>
   <section class="box stack">
@@ -23,12 +23,6 @@
     <h3>작성자 신청</h3>
     <div class="row"><span class="mut">현재 상태</span><span class="badge">신청 전</span></div><textarea class="in" placeholder="신청 사유를 입력하세요 (500자 이하)"></textarea>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="apply">작성자 신청</button></div>
-  </section>
-  <section class="box stack">
-    <h3>북마크한 글</h3>
-    <div class="row sb"><button class="link" style="color:var(--ink);text-align:left;font-size:15px" data-post="1"><b>JPA N+1 문제, fetch join으로 해결하기</b><br><span class="mut sm">백엔드김 · 2026.12.02</span></button><button class="link" data-act="toast" data-msg="북마크를 해제했어요">북마크 해제</button></div>
-    <div class="row sb"><button class="link" style="color:var(--ink);text-align:left;font-size:15px" data-post="6"><b>쿠버네티스 입문: Pod와 Deployment</b><br><span class="mut sm">데브옵스이 · 2026.11.28</span></button><button class="link" data-act="toast" data-msg="북마크를 해제했어요">북마크 해제</button></div>
-    <div class="row sb"><button class="link" style="color:var(--ink);text-align:left;font-size:15px" data-post="7"><b>트랜잭션 격리 수준 한 번에 이해하기</b><br><span class="mut sm">백엔드김 · 2026.11.27</span></button><button class="link" data-act="toast" data-msg="북마크를 해제했어요">북마크 해제</button></div>
   </section>
   <section class="box stack">
     <h3>회원 탈퇴</h3>

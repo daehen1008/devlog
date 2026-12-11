@@ -12,7 +12,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** 회원(내 정보) API DTO (API-011 ~ 017) */
+/** 회원(내 정보) API DTO (API-011 ~ 016) */
 public class MemberDto {
 
     private MemberDto() {
@@ -83,21 +83,5 @@ public class MemberDto {
             PostStatus status,
             boolean hidden,
             LocalDateTime createdAt) {
-    }
-
-    /** [API-017] 내 북마크 목록 항목: 피드 항목 + bookmarkedAt (북마크한 최신순) */
-    public record BookmarkItem(
-            Long postId,
-            String title,
-            String summary,
-            String thumbnailUrl,
-            WriterResponse writer,
-            CategoryDto.CategoryInfo category,
-            List<String> tags,
-            int likeCount,
-            int commentCount,
-            int viewCount,
-            LocalDateTime publishedAt,
-            LocalDateTime bookmarkedAt) {
     }
 }

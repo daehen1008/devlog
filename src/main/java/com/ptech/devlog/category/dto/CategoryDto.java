@@ -1,10 +1,6 @@
 package com.ptech.devlog.category.dto;
 
-import java.util.List;
-
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -50,11 +46,5 @@ public class CategoryDto {
             @NotBlank(message = "사용 여부는 필수입니다. (Y / N)")
             @Pattern(regexp = "^[YN]$", message = "사용 여부는 Y 또는 N입니다.")
             String useYn) {
-    }
-
-    /** [API-414] 카테고리 순서 변경 요청: 화면에 보이는 순서 그대로 전체 ID 목록 */
-    public record OrderRequest(
-            @NotEmpty(message = "카테고리 ID 목록은 필수입니다.")
-            List<@NotNull Long> categoryIds) {
     }
 }

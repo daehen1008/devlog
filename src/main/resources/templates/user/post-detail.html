@@ -10,7 +10,7 @@
 <header th:replace="~{layout/fragments :: header}"></header>
 <main class="wrap narrow">
   <h1>JPA N+1 문제, fetch join으로 해결하기</h1>
-  <div class="row sb"><span><b>백엔드김</b> <span class="mut">· 2026.12.02 · 조회 240</span></span><span class="row"><button class="link" data-go="stats">통계</button><button class="link" data-go="write">수정</button><button class="link" data-act="toast" data-msg="비공개로 전환했어요">비공개 전환</button><button class="link red" data-act="toast" data-msg="글을 삭제했어요">삭제</button></span></div>
+  <div class="row sb"><span><b>백엔드김</b> <span class="mut">· 2026.12.02 · 조회 240</span></span><span class="row"><button class="link" data-go="write">수정</button><button class="link" data-act="toast" data-msg="비공개로 전환했어요">비공개 전환</button><button class="link red" data-act="toast" data-msg="글을 삭제했어요">삭제</button></span></div>
   <div class="row" style="margin:14px 0"><span class="badge dark">백엔드</span><button class="chip" data-tag="jpa" data-to="feed">#jpa</button><button class="chip" data-tag="spring" data-to="feed">#spring</button></div>
   <div class="row"><button class="btn sec" data-act="like">좋아요 12</button><button class="btn sec" data-act="bm">북마크</button></div>
   <div class="thumb" style="margin:24px 0;border-radius:8px">썸네일</div>
@@ -28,7 +28,7 @@
   <h3>2개의 댓글</h3><textarea class="in" id="cmtxt" placeholder="댓글을 작성하세요"></textarea>
   <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" data-act="addcm">댓글 작성</button></div>
   <div class="cm">
-    <div class="row sb"><span class="row"><i class="mini" style="width:30px;height:30px"></i><span><b class="sm">주니어박</b><br><span class="mut" style="font-size:12px">2026.12.02 22:00</span></span></span><span class="row"><button class="link" data-act="reply" data-id="1">답글 달기</button><button class="link" data-act="report">신고</button><button class="link red" data-act="delcm" data-id="1">삭제</button></span></div>
+    <div class="row sb"><span class="row"><i class="mini" style="width:30px;height:30px"></i><span><b class="sm">주니어박</b><br><span class="mut" style="font-size:12px">2026.12.02 22:00</span></span></span><span class="row"><button class="link" data-act="reply" data-id="1">답글 달기</button><button class="link red" data-act="delcm" data-id="1">삭제</button></span></div>
     <p style="margin:8px 0 0">fetch join이랑 페이징 같이 쓰면 경고 뜨던데 어떻게 하셨나요?</p>
     <div class="cm reply">
       <div class="row sb"><b class="sm">백엔드김 <span class="mut" style="font-weight:400;font-size:12px">2026.12.02 22:15</span></b><button class="link red" data-act="toast" data-msg="댓글을 삭제했어요">삭제</button></div>
@@ -36,19 +36,6 @@
     </div>
   </div>
   <div class="cm"><span class="mut">삭제된 댓글입니다.</span> <span class="mut sm">· 2026.12.03 09:10</span></div>
-  <h2>같은 카테고리의 글</h2>
-  <div class="grid">
-    <article class="card" data-post="5">
-      <div class="thumb">썸네일</div>
-      <div class="cb"><b>QueryDSL 동적 쿼리 실전 예제</b><span class="mut sm">목록 조회에서 쿼리가 반복해서 나가던 문제를 해결한 과정과 성능 비교 결과를 정리했습니다.</span><span class="mut" style="font-size:12px">2026.11.25 · 1개의 댓글</span></div>
-      <div class="cf"><span><i class="mini"></i>by writer1</span><span>좋아요 18</span></div>
-    </article>
-    <article class="card" data-post="9">
-      <div class="thumb">썸네일</div>
-      <div class="cb"><b>Redis로 조회수 중복 방지하기</b><span class="mut sm">목록 조회에서 쿼리가 반복해서 나가던 문제를 해결한 과정과 성능 비교 결과를 정리했습니다.</span><span class="mut" style="font-size:12px">2026.11.24 · 1개의 댓글</span></div>
-      <div class="cf"><span><i class="mini"></i>by writer1</span><span>좋아요 11</span></div>
-    </article>
-  </div>
 </main>
 <div th:replace="~{layout/fragments :: toast}"></div>
 <script th:src="@{/js/devlog.js}"></script>

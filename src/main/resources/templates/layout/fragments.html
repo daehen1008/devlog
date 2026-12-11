@@ -23,7 +23,7 @@
     사용자 화면 헤더
     TODO: JWT 로그인 구현 후 역할에 따라 버튼을 나눠서 보여주기
       - 비회원: 로그인 버튼
-      - WRITER: 새 글 작성 버튼 + 내 블로그·내 글 관리·작성자 통계 메뉴
+      - WRITER: 새 글 작성 버튼 + 내 블로그·내 글 관리 메뉴
       - ADMIN : 관리자 페이지 메뉴
     지금은 화면 확인용으로 전부 보여줌
   -->
@@ -37,7 +37,6 @@
       <div class="menu" id="menu">
         <button data-go="blog">내 블로그</button>
         <button data-go="myposts">내 글 관리</button>
-        <button data-go="stats">작성자 통계</button>
         <button data-go="mypage">마이페이지</button>
         <button data-go="admin-members">관리자 페이지</button>
         <button data-act="logout">로그아웃</button>
@@ -50,7 +49,7 @@
     <b>DevLog Admin</b>
     <button data-go="admin-members" th:classappend="${active == 'admin-members'} ? 'on'">회원 관리</button>
     <button data-go="admin-writers" th:classappend="${active == 'admin-writers'} ? 'on'">작성자 신청</button>
-    <button data-go="admin-reports" th:classappend="${active == 'admin-reports'} ? 'on'">신고 관리</button>
+    <button data-go="admin-contents" th:classappend="${active == 'admin-contents'} ? 'on'">콘텐츠 관리</button>
     <button data-go="admin-categories" th:classappend="${active == 'admin-categories'} ? 'on'">카테고리 관리</button>
     <button data-go="feed">사이트로 이동</button>
   </nav>

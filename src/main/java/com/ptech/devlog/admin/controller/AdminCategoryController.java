@@ -1,10 +1,7 @@
 package com.ptech.devlog.admin.controller;
 
-import java.util.List;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -25,12 +22,12 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 관리자 - 카테고리 API: 카테고리 등록·수정·삭제·순서 변경 (API-406 ~ 408, 414)
+ * 관리자 - 카테고리 API: 카테고리 등록·수정·삭제 (API-406 ~ 408)
  * 응답은 모두 ApiResponse(success, code, message, data) 형식
  *
  * 구현 방법: 각 메서드의 TODO 줄처럼 서비스 메서드를 만들고 호출 결과를 ApiResponse.ok(...)에 담는다.
  */
-@Tag(name = "관리자 - 카테고리", description = "카테고리 등록·수정·삭제·순서 변경 (API-406 ~ 408, 414)")
+@Tag(name = "관리자 - 카테고리", description = "카테고리 등록·수정·삭제 (API-406 ~ 408)")
 @RestController
 @RequestMapping("/api/admin/categories")
 @RequiredArgsConstructor
@@ -62,13 +59,5 @@ public class AdminCategoryController {
             @PathVariable Long categoryId) {
         // TODO [API-408] return ApiResponse.ok(categoryService.deleteCategory(categoryId));
         return ApiResponse.ok();
-    }
-
-    @Operation(summary = "[API-414] 카테고리 순서 변경", description = "권한: ADMIN · 보낸 순서대로 SORT_ORDER를 1부터 다시 매김 · 오류: 400 INVALID_INPUT, 404 CATEGORY_NOT_FOUND")
-    @PatchMapping("/order")
-    public ApiResponse<List<CategoryDto.CategoryResponse>> changeOrder(
-            @Valid @RequestBody CategoryDto.OrderRequest request) {
-        // TODO [API-414] return ApiResponse.ok(categoryService.changeOrder(request));
-        return ApiResponse.ok(null);
     }
 }

@@ -14,18 +14,19 @@
 
     // 화면키 → 주소 (PageController와 맞춰야 함)
     const ROUTES = {
-        'feed': '/',
-        'blog': '/@writer1', // TODO: 로그인 회원의 username으로 바꾸기
-        'write': '/write',
-        'myposts': '/my/posts',
-        'auth': '/login',
-        'mypage': '/mypage',
-        'stats': '/my/stats',
-        'admin-members': '/admin/members',
-        'admin-writers': '/admin/writer-applications',
-        'admin-reports': '/admin/reports',
-        'admin-categories': '/admin/categories'
-    };
+    'feed': '/',
+    'blog': '/@writer1', // TODO: 로그인 회원의 username으로 바꾸기
+    'write': '/write',
+    'myposts': '/my/posts',
+    'auth': '/login',
+    'mypage': '/mypage',
+    'stats': '/my/stats',
+    'admin-members': '/admin/members',
+    'admin-writers': '/admin/writer-applications',
+    'admin-reports': '/admin/reports',
+    'admin-contents': '/admin/contents',
+    'admin-categories': '/admin/categories'
+};
 
     const $ = (s) => document.querySelector(s);
 

@@ -103,18 +103,14 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET,
                     "/api/posts",
                     "/api/posts/*",
-                    "/api/posts/*/related",
                     "/api/posts/*/comments",
                     "/api/blogs/*",
-                    "/api/blogs/*/posts",
-                    "/api/categories",
-                    "/api/tags/popular"
+                    "/api/categories"
                 ).permitAll()
 
                 // 6-6. 작성자 및 관리자 전용 API
                 .requestMatchers(HttpMethod.POST,
-                    "/api/posts",
-                    "/api/files/images"
+                    "/api/posts"
                 ).hasAnyRole("WRITER", "ADMIN")
 
                 .requestMatchers(HttpMethod.PUT,
@@ -130,8 +126,7 @@ public class SecurityConfig {
                 ).hasAnyRole("WRITER", "ADMIN")
 
                 .requestMatchers(HttpMethod.GET,
-                    "/api/members/me/posts",
-                    "/api/members/me/stats"
+                    "/api/members/me/posts"
                 ).hasAnyRole("WRITER", "ADMIN")
 
                 // 6-7. 나머지 API는 로그인한 회원만 접근 가능
