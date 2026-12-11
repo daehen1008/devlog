@@ -58,12 +58,26 @@ public class AuthController {
         return ApiResponse.ok(authService.login(request));
     }
 
-    @Operation(summary = "[API-003] 이메일·아이디 중복 확인", description = "권한: 전체 · ?email= 또는 ?username= 중 하나")
+    /**
+     * [API-003] 이메일·아이디 중복 확인
+     * 이메일 또는 아이디 중 하나를 전달받아
+     * 사용 가능 여부를 공통 API 응답 형식으로 반환한다.
+     */
+    @Operation(
+            summary = "[API-003] 이메일·아이디 중복 확인",
+            description = "권한: 전체 · ?email= 또는 ?username= 중 하나 · 오류: 400 INVALID_INPUT"
+    )
     @GetMapping("/availability")
     public ApiResponse<AuthDto.AvailabilityResponse> checkAvailability(
             @RequestParam(required = false) String email,
             @RequestParam(required = false) String username) {
-        // TODO [API-003] return ApiResponse.ok(authService.checkAvailability(email, username));
-        return ApiResponse.ok(null);
+
+        // [API-003] AuthService에 중복 확인 요청 전달
+        // 이메일 또는 아이디의 입력 여부 검증
+        // 데이터베이스에서 이메일 또는 아이디의 존재 여부 확인
+        // 사용 가능 여부를 공통 API 응답 형식으로 반환
+        return ApiResponse.ok(
+                authService.checkAvailability(email, username)
+        );
     }
 }
