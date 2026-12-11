@@ -11,7 +11,17 @@
   <nav th:replace="~{layout/fragments :: side('admin-categories')}"></nav>
   <main class="amain">
     <h1 style="font-size:26px">카테고리 관리</h1>
-    <form class="row box" data-form="cat" style="margin-bottom:20px;background:var(--soft2);border:0;align-items:flex-end"><label class="field"><span>카테고리명</span><input class="in" id="cn" placeholder="예: 보안" required></label><label class="field"><span>slug (URL)</span><input class="in" id="cs" placeholder="예: security" required></label><button class="btn">카테고리 추가</button></form>
+    <form class="row box" data-form="cat" style="margin-bottom:20px;background:var(--soft2);border:0;align-items:flex-end">
+	    <label class="field">
+		   	<span>카테고리명</span>
+	  		<input class="in" id="categoryName" placeholder="예: 보안" required>
+		</label>
+		<label class="field">
+			<span>slug (URL)</span>
+			<input class="in" id="categorySlug" placeholder="예: security" required>
+		</label>
+		<button id="createCategory" class="btn">카테고리 추가</button>
+	</form>
     <div class="tbl">
       <table>
         <thead>
@@ -24,64 +34,7 @@
             <th>관리</th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <td>1</td>
-            <td>백엔드</td>
-            <td>backend</td>
-            <td>42</td>
-            <td><button class="badge dark" style="border:0;cursor:pointer" data-use="0">사용</button></td>
-            <td class="row"><button class="btn danger s" data-delcat="0">삭제</button></td>
-          </tr>
-          <tr>
-            <td>2</td>
-            <td>프론트엔드</td>
-            <td>frontend</td>
-            <td>18</td>
-            <td><button class="badge dark" style="border:0;cursor:pointer" data-use="1">사용</button></td>
-            <td class="row"><button class="btn danger s" data-delcat="1">삭제</button></td>
-          </tr>
-          <tr>
-            <td>3</td>
-            <td>DevOps</td>
-            <td>devops</td>
-            <td>9</td>
-            <td><button class="badge dark" style="border:0;cursor:pointer" data-use="2">사용</button></td>
-            <td class="row"><button class="btn danger s" data-delcat="2">삭제</button></td>
-          </tr>
-          <tr>
-            <td>4</td>
-            <td>CS</td>
-            <td>cs</td>
-            <td>7</td>
-            <td><button class="badge dark" style="border:0;cursor:pointer" data-use="3">사용</button></td>
-            <td class="row"><button class="btn danger s" data-delcat="3">삭제</button></td>
-          </tr>
-          <tr>
-            <td>5</td>
-            <td>AI·데이터</td>
-            <td>ai-data</td>
-            <td>4</td>
-            <td><button class="badge dark" style="border:0;cursor:pointer" data-use="4">사용</button></td>
-            <td class="row"><button class="btn danger s" data-delcat="4">삭제</button></td>
-          </tr>
-          <tr>
-            <td>6</td>
-            <td>커리어·회고</td>
-            <td>career</td>
-            <td>11</td>
-            <td><button class="badge dark" style="border:0;cursor:pointer" data-use="5">사용</button></td>
-            <td class="row"><button class="btn danger s" data-delcat="5">삭제</button></td>
-          </tr>
-          <tr>
-            <td>7</td>
-            <td>기타</td>
-            <td>etc</td>
-            <td>0</td>
-            <td><button class="badge " style="border:0;cursor:pointer" data-use="6">사용 안 함</button></td>
-            <td class="row"><button class="btn danger s" data-delcat="6">삭제</button></td>
-          </tr>
-        </tbody>
+        <tbody id="categoryList"></tbody>
       </table>
     </div>
     <p class="mut sm">글이 있는 카테고리는 삭제할 수 없고(409), 사용 안 함으로 바꿉니다.</p>
@@ -89,5 +42,6 @@
 </div>
 <div th:replace="~{layout/fragments :: toast}"></div>
 <script th:src="@{/js/devlog.js}"></script>
+<script th:src="@{/js/admin-categories.js}"></script>
 </body>
 </html>
