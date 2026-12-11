@@ -2,17 +2,17 @@
 
 작성일: 2026-12-03
 
-> 기본 프로젝트 API 34개입니다 (v1.2에서 팀원 감소로 46개 → 35개로 축소, v1.3에서 회원 역할 변경 제외로 34개, 제외 목록은 4.1 참고). 이 문서는 구현 전 설계 기준이고, 구현하면서 springdoc-openapi(Swagger)로 같은 내용을 자동 문서화합니다. 요구사항 ID와 테이블은 요구사항 명세서·ERD 설계서 v1.2를 따릅니다.
+> 기본 프로젝트 API 35개입니다 (v1.2에서 팀원 감소로 46개 → 35개로 축소, v1.3에서 회원 역할 변경 제외로 34개, v1.4에서 관리자 카테고리 목록 추가로 35개, 제외 목록은 4.1 참고). 이 문서는 구현 전 설계 기준이고, 구현하면서 springdoc-openapi(Swagger)로 같은 내용을 자동 문서화합니다. 요구사항 ID와 테이블은 요구사항 명세서 v1.4·ERD 설계서 v1.3을 따릅니다.
 
 ## 문서 정보
 
 | 항목       | 내용                                      |
 |------------|-------------------------------------------|
 | 프로젝트명 | DevLog — 개발자 기술 블로그 플랫폼 (가칭) |
-| 문서 버전  | v1.3                                      |
+| 문서 버전  | v1.4                                      |
 | 작성자     | \[이름\]                                  |
 | 검토자     | \[팀원\]                                  |
-| 관련 문서  | 요구사항 명세서 v1.2, ERD 설계서 v1.2     |
+| 관련 문서  | 요구사항 명세서 v1.4, ERD 설계서 v1.3     |
 
 ### 개정 이력
 
@@ -22,6 +22,7 @@
 | v1.1 | 2026-12-03 | API-018 작성자 통계, API-111 같은 카테고리의 글, API-413 신고 상세, API-414 카테고리 순서 변경 추가 (42개 → 46개) | \[이름\] |
 | v1.2 | 2026-12-09 | 팀원 감소(5명 → 4명)에 따라 기본 범위를 API 46개 → 35개로 축소. API-017·018·022·111·302·303·304·409·410·413·414 제외, 블로그 글 목록(API-022)은 피드(API-101)의 username 조건으로 통합 | 김대현 |
 | v1.3 | 2026-12-10 | 회원 역할 변경(API-402) 제외 (35개 → 34개). 작성자 신청 승인(API-405)과 기능이 겹치고 역할·신청 상태가 어긋날 수 있어, 작성자 지정은 API-405로 일원화 | 김대현 |
+| v1.4 | 2026-12-11 | 관리자 카테고리 목록(API-415) 추가 (34개 → 35개). API-301은 사용 중(useYn = Y)인 카테고리만 내려주므로, 관리자 화면(A-04)에서 사용 중지(N) 카테고리까지 보고 다시 켜거나 수정할 수 있도록 관리자 전용 전체 목록을 둠 | 김대현 |
 
 ## 1. 기본 정보
 
@@ -148,6 +149,7 @@ v1.2에서 이미지 업로드·신고 기능을 제외해 FILE_TYPE_NOT_ALLOWED
 | API-403 | 관리자 | 회원 정지·해제          | PATCH  | /api/admin/members/{memberId}/status      | ADMIN                      | FR-801   |
 | API-404 | 관리자 | 작성자 신청 목록        | GET    | /api/admin/writer-applications            | ADMIN                      | FR-802   |
 | API-405 | 관리자 | 작성자 신청 승인·반려   | PATCH  | /api/admin/writer-applications/{memberId} | ADMIN                      | FR-802   |
+| API-415 | 관리자 | 카테고리 전체 목록      | GET    | /api/admin/categories                     | ADMIN                      | FR-804   |
 | API-406 | 관리자 | 카테고리 등록           | POST   | /api/admin/categories                     | ADMIN                      | FR-804   |
 | API-407 | 관리자 | 카테고리 수정           | PUT    | /api/admin/categories/{categoryId}        | ADMIN                      | FR-804   |
 | API-408 | 관리자 | 카테고리 삭제           | DELETE | /api/admin/categories/{categoryId}        | ADMIN                      | FR-804   |
@@ -435,13 +437,16 @@ POST /api/posts/{postId}/comments · 회원 — Request: { "content": "...", "pa
 | GET /api/admin/members                     | keyword(이메일·아이디·닉네임), role, status, page, size | content\[\]: memberId, email, username, nickname, role, status, createdAt, lastLoginAt |
 | PATCH /api/admin/members/{memberId}/status | { "status": "SUSPENDED", "reason": "스팸 게시" }        | 정지·해제(ACTIVE). 정지된 회원은 로그인 불가                                           |
 
-### 5.12 \[API-406~408\] 카테고리 관리
+### 5.12 \[API-415, 406~408\] 카테고리 관리
 
 | API                                       | Request                                                 | 오류                                                           |
 |-------------------------------------------|---------------------------------------------------------|----------------------------------------------------------------|
+| GET /api/admin/categories                 | 없음                                                    | 없음                                                           |
 | POST /api/admin/categories                | { "name": "백엔드", "slug": "backend", "sortOrder": 1 } | 409 (이름·slug 중복)                                           |
 | PUT /api/admin/categories/{categoryId}    | { "name", "slug", "sortOrder", "useYn" }                | 404 CATEGORY_NOT_FOUND                                         |
 | DELETE /api/admin/categories/{categoryId} | 없음                                                    | 409 CATEGORY_IN_USE (글이 있으면 삭제 대신 useYn = N으로 수정) |
+
+GET /api/admin/categories(API-415)는 사용 여부와 관계없이 등록된 카테고리를 모두 sortOrder 순으로 반환한다. 응답 data는 \[{ categoryId, name, slug, sortOrder, useYn }\]이다. 사용 중인 카테고리만 필요한 화면(피드 탭, 글쓰기)은 API-301을 쓴다.
 
 ### 5.13 \[API-411~412\] 글·댓글 숨김
 
