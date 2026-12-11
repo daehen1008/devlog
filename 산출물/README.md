@@ -158,7 +158,7 @@ src/main/java/com/ptech/devlog
 ├── file                    # 이미지 업로드 (API-303)
 ├── report                  # 신고 (API-304)
 ├── stats                   # 작성자 통계 (API-018)
-├── admin                   # 관리자 API (API-401~414)
+├── admin                   # 관리자 API (API-401~415)
 └── web                     # 화면(Thymeleaf) 컨트롤러
 
 각 도메인 안의 구성
