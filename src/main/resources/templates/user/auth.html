@@ -75,15 +75,21 @@
 		                   autocomplete="email">
 		        </label>
 		
-		        <!-- [API-003] 이메일 중복 확인 구현 예정 -->
-		        <button type="button"
-		                class="btn sec"
-		                id="checkEmailButton"
-		                disabled>
-		            중복 확인
-		        </button>
-		
-		    </div>
+		        <!-- [API-003] 이메일 중복 확인 버튼 -->
+				<button type="button"
+				        class="btn sec"
+				        id="checkEmailButton">
+				    중복 확인
+				</button>
+				</div>
+				
+				<!-- [API-003] 이메일 중복 확인 결과 메시지 -->
+				<p id="emailCheckMessage"
+				   role="status"
+				   style="color:#6b7280; font-size:13px;">
+				    중복확인을 눌러주세요.
+				</p>
+				    
 		
 		    <!-- 비밀번호 입력 -->
 		    <label class="field">
@@ -124,15 +130,21 @@
 		                   autocomplete="username">
 		        </label>
 		
-		        <!-- [API-003] 아이디 중복 확인 구현 예정 -->
-		        <button type="button"
-		                class="btn sec"
-		                id="checkUsernameButton"
-		                disabled>
-		            중복 확인
-		        </button>
+		        <!-- [API-003] 아이디 중복 확인 버튼 -->
+				<button type="button"
+				        class="btn sec"
+				        id="checkUsernameButton">
+				    중복 확인
+				</button>
+				</div>
+				
+				<!-- [API-003] 아이디 중복 확인 결과 메시지 -->
+				<p id="usernameCheckMessage"
+				   role="status"
+				   style="color:#6b7280; font-size:13px;">
+				    중복확인을 눌러주세요.
+				</p>
 		
-		    </div>
 		
 		    <!-- 닉네임 입력 -->
 		    <label class="field">
@@ -176,11 +188,11 @@
 <!-- 공통 JavaScript 연결 -->
 <script th:src="@{/js/devlog.js}"></script>
 
+<!-- [API-003] 중복 확인 전용 JavaScript 연결 -->
+<script th:src="@{/js/availability.js}"></script>
+
 <!-- 인증 전용 JavaScript 연결 -->
 <script th:src="@{/js/auth.js}"></script>
-
-</body>
-</html>
 
 </body>
 </html>

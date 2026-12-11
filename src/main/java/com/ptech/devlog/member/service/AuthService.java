@@ -134,5 +134,39 @@ public class AuthService {
         );
     }
 
-    // TODO [API-003] 이메일·아이디 중복 확인 구현
+    /**
+     * [API-003] 이메일·아이디 중복 확인
+     * 이메일 또는 아이디 중 하나를 전달받아
+     * 데이터베이스에 존재하는지 확인하고 사용 가능 여부를 반환한다.
+     */
+    public AuthDto.AvailabilityResponse checkAvailability(
+            String email, String username) {
+
+        // 1. 이메일과 아이디의 입력 여부 확인
+        // null, 빈 문자열, 공백만 있는 문자열은 입력하지 않은 것으로 처리
+        boolean hasEmail = email != null && !email.isBlank();
+        boolean hasUsername = username != null && !username.isBlank();
+
+        // 2. 잘못된 요청 확인
+        // 이메일과 아이디가 둘 다 없거나 둘 다 입력된 경우
+        // 400 INVALID_INPUT 예외 발생
+        if (hasEmail == hasUsername) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        // 3. 이메일 중복 확인
+        // DB에 존재하지 않으면 true, 존재하면 false 반환
+        if (hasEmail) {
+            boolean available = !memberRepository.existsByEmail(email);
+
+            return new AuthDto.AvailabilityResponse(available);
+        }
+
+        // 4. 아이디 중복 확인
+        // DB에 존재하지 않으면 true, 존재하면 false 반환
+        boolean available = !memberRepository.existsByUsername(username);
+
+        return new AuthDto.AvailabilityResponse(available);
+    }
+    
 }

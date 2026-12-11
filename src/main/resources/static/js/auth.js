@@ -177,18 +177,40 @@
             return;
         }
 
-        // 4. 비밀번호와 비밀번호 확인 일치 검사
-        if (password !== passwordConfirm) {
+		// 4. 비밀번호와 비밀번호 확인 일치 검사
+		if (password !== passwordConfirm) {
+		    signupError.textContent =
+		        '비밀번호가 일치하지 않습니다.';
+		    signupError.hidden = false;
+		    return;
+		}
 
-            signupError.textContent =
-                '비밀번호가 일치하지 않습니다.';
+		// [API-003] 중복 확인 기능 연결 여부 검사
+		if (!window.DevLogAvailability) {
+		    signupError.textContent =
+		        '중복 확인 기능을 불러오지 못했습니다.';
+		    signupError.hidden = false;
+		    return;
+		}
 
-            signupError.hidden = false;
-            return;
-        }
+		// [API-003] 이메일 중복 확인 완료 여부 검사
+		if (!window.DevLogAvailability.isEmailAvailable()) {
+		    signupError.textContent =
+		        '이메일 중복확인을 완료해주세요.';
+		    signupError.hidden = false;
+		    return;
+		}
 
-        // 회원가입 요청 중 버튼 비활성화
-        signupButton.disabled = true;
+		// [API-003] 아이디 중복 확인 완료 여부 검사
+		if (!window.DevLogAvailability.isUsernameAvailable()) {
+		    signupError.textContent =
+		        '아이디 중복확인을 완료해주세요.';
+		    signupError.hidden = false;
+		    return;
+		}
+
+		// 회원가입 요청 중 버튼 비활성화
+		signupButton.disabled = true;
 
         try {
 
@@ -209,8 +231,18 @@
             // 6. 서버 응답을 JSON으로 변환
             const result = await response.json();
 
-            // 7. 회원가입 실패 처리
-            if (!response.ok || !result.success) {
+			// 7. 회원가입 실패 처리
+			if (!response.ok || !result.success) {
+
+			    // [API-003] 회원가입 시 이메일 중복 발생
+			    if (result.code === 'DUPLICATE_EMAIL') {
+			        window.DevLogAvailability.resetEmail();
+			    }
+
+			    // [API-003] 회원가입 시 아이디 중복 발생
+			    if (result.code === 'DUPLICATE_USERNAME') {
+			        window.DevLogAvailability.resetUsername();
+			    }
 
                 // 유효성 검사 상세 오류 메시지
                 if (result.code === 'INVALID_INPUT'
