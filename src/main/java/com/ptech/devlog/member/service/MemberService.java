@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.ptech.devlog.admin.dto.AdminDto;
 import com.ptech.devlog.global.exception.BusinessException;
@@ -38,7 +39,8 @@ import java.net.URISyntaxException;
 @Transactional(readOnly = true)
 public class MemberService {
 
-    private final MemberRepository memberRepository;
+	private final MemberRepository memberRepository;
+	private final PasswordEncoder passwordEncoder;
     
     /** [API-011] 로그인한 회원의 내 정보 조회 */
     public MemberDto.MyInfoResponse getMyInfo(Long memberId) {
@@ -123,6 +125,35 @@ public class MemberService {
         // 9. 수정된 회원 정보를 응답 DTO로 변환하여 반환
         // JPA 변경 감지를 통해 DB에 자동 반영
         return toMyInfoResponse(member);
+    }
+    
+    /** [API-013] 로그인한 회원의 비밀번호 변경 */
+    @Transactional
+    public void changePassword(
+            Long memberId,
+            MemberDto.PasswordChangeRequest request) {
+
+        // 1. JWT 인증을 통해 전달받은 회원 ID로 회원 조회
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
+
+        // 2. 현재 비밀번호와 DB에 저장된 암호화 비밀번호 비교
+        if (!passwordEncoder.matches(
+                request.currentPassword(),
+                member.getPassword())) {
+
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        // 3. 새 비밀번호 BCrypt 암호화
+        String encodedPassword =
+                passwordEncoder.encode(request.newPassword());
+
+        // 4. 회원 비밀번호 변경
+        member.changePassword(encodedPassword);
+
+        // 5. JPA 변경 감지를 통해 DB에 자동 반영
     }
     
     /**
