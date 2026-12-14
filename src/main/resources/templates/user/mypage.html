@@ -5,12 +5,14 @@
     [API-011] 내 정보 조회
     [API-012] 내 정보 수정
     [API-013] 비밀번호 변경
+    [API-014] 회원 탈퇴
 
     내 정보 조회는 my-info.js에서 처리
     내 정보 수정은 my-info-edit.js에서 처리
     비밀번호 변경은 password-change.js에서 처리
+    회원 탈퇴는 withdraw.js에서 처리
 
-    작성자 신청, 회원 탈퇴는 추후 연결
+    작성자 신청은 추후 연결
 -->
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 
@@ -283,33 +285,51 @@
 
 
     <!-- ====================================== -->
-    <!-- [API-014] 회원 탈퇴 (추후 연결) -->
-    <!-- ====================================== -->
+<!-- [API-014] 회원 탈퇴 -->
+<!-- ====================================== -->
+<section class="box stack">
 
-    <section class="box stack">
+    <h3>회원 탈퇴</h3>
 
-        <h3>회원 탈퇴</h3>
+    <!-- 회원 탈퇴 안내 -->
+    <p class="mut" style="margin:0">
+        탈퇴해도 작성한 글은 남고,
+        작성자는 '탈퇴한 사용자'로 표시됩니다.
+    </p>
 
-        <p class="mut" style="margin:0">
+    <p style="color:#dc2626;margin:0">
+        회원 탈퇴 후에는 해당 계정으로 로그인할 수 없습니다.
+    </p>
 
-            탈퇴해도 작성한 글은 남고,
-            작성자는 '탈퇴한 사용자'로 표시됩니다.
+    <!-- 회원 탈퇴 비밀번호 입력 -->
+    <label class="field">
+        <span>현재 비밀번호</span>
 
-        </p>
+        <input id="withdrawPassword"
+               class="in"
+               type="password"
+               autocomplete="current-password"
+               placeholder="현재 비밀번호를 입력하세요">
+    </label>
 
-        <div>
+    <!-- 회원 탈퇴 오류 메시지 -->
+    <p id="withdrawError"
+       role="alert"
+       style="color:#dc2626;margin:0"
+       hidden>
+    </p>
 
-            <button class="btn danger"
-                    data-act="toast"
-                    data-msg="탈퇴 확인 단계가 여기에 들어가요">
+    <!-- 회원 탈퇴 버튼 -->
+    <div>
+        <button id="withdrawButton"
+                class="btn danger"
+                type="button"
+                disabled>
+            회원 탈퇴
+        </button>
+    </div>
 
-                회원 탈퇴
-
-            </button>
-
-        </div>
-
-    </section>
+</section>
 
 </main>
 
@@ -326,6 +346,9 @@
 
 <!-- [API-013] 비밀번호 변경 전용 JavaScript -->
 <script th:src="@{/js/password-change.js}"></script>
+
+<!-- [API-014] 회원 탈퇴 전용 JavaScript -->
+<script th:src="@{/js/withdraw.js}"></script>
 
 </body>
 
