@@ -40,21 +40,25 @@ public class MemberController {
 
     private final MemberService memberService;
 
+    /** [API-011] 로그인한 회원의 내 정보 조회 */
     @Operation(summary = "[API-011] 내 정보 조회", description = "권한: 회원")
     @GetMapping
-    public ApiResponse<MemberDto.MyInfoResponse> getMyInfo() {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-011] return ApiResponse.ok(memberService.getMyInfo(loginMemberId));
-        return ApiResponse.ok(null);
+    public ApiResponse<MemberDto.MyInfoResponse> getMyInfo(
+            @AuthenticationPrincipal Long loginMemberId) {
+
+        return ApiResponse.ok(memberService.getMyInfo(loginMemberId));
     }
 
-    @Operation(summary = "[API-012] 내 정보 수정", description = "권한: 회원 · 닉네임, 소개글, 프로필 이미지")
+    /** [API-012] 로그인한 회원의 내 정보 수정 */
+    @Operation(summary = "[API-012] 내 정보 수정",
+            description = "권한: 회원 · 닉네임, 소개글, 프로필 이미지")
     @PatchMapping
     public ApiResponse<MemberDto.MyInfoResponse> updateMyInfo(
+            @AuthenticationPrincipal Long loginMemberId,
             @Valid @RequestBody MemberDto.UpdateRequest request) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-012] return ApiResponse.ok(memberService.updateMyInfo(loginMemberId, request));
-        return ApiResponse.ok(null);
+
+        return ApiResponse.ok(
+                memberService.updateMyInfo(loginMemberId, request));
     }
 
     @Operation(summary = "[API-013] 비밀번호 변경", description = "권한: 회원 · 현재 비밀번호가 틀리면 400 INVALID_INPUT")
