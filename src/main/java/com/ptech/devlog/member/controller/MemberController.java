@@ -76,12 +76,18 @@ public class MemberController {
         return ApiResponse.ok();
     }
 
-    @Operation(summary = "[API-014] 회원 탈퇴", description = "권한: 회원 · 작성한 글은 남고 작성자는 \"탈퇴한 사용자\"로 표시")
+    /** [API-014] 로그인한 회원의 회원 탈퇴 */
+    @Operation(summary = "[API-014] 회원 탈퇴",
+            description = "권한: 회원 · 비밀번호가 틀리면 400 INVALID_INPUT · 작성한 글은 남고 작성자는 \"탈퇴한 사용자\"로 표시")
     @DeleteMapping
     public ApiResponse<Void> withdraw(
+            @AuthenticationPrincipal Long loginMemberId,
             @Valid @RequestBody MemberDto.WithdrawRequest request) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-014] return ApiResponse.ok(memberService.withdraw(loginMemberId, request));
+
+        // 1. 로그인한 회원의 회원 탈퇴 처리
+        memberService.withdraw(loginMemberId, request);
+
+        // 2. 회원 탈퇴 성공 응답 반환
         return ApiResponse.ok();
     }
 

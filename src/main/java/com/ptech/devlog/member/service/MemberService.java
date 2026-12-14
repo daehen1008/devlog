@@ -189,7 +189,7 @@ public class MemberService {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
     }
-    
+      
     /** 회원 엔티티를 내 정보 응답 DTO로 변환 (API-011, API-012 공통) */
     private MemberDto.MyInfoResponse toMyInfoResponse(Member member) {
 
@@ -203,6 +203,33 @@ public class MemberService {
                 member.getRole(),
                 member.getWriterApplyStatus()
         );
+    }
+    
+    /** [API-014] 로그인한 회원의 회원 탈퇴 */
+    @Transactional
+    public void withdraw(
+            Long memberId,
+            MemberDto.WithdrawRequest request) {
+
+        // 1. JWT 인증을 통해 전달받은 회원 ID로 회원 조회
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
+
+        // 2. 현재 비밀번호와 DB에 저장된 암호화 비밀번호 비교
+        if (!passwordEncoder.matches(
+                request.password(),
+                member.getPassword())) {
+
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        // 3. 회원 탈퇴 처리 (Soft Delete)
+        // 회원 상태를 WITHDRAWN으로 변경하고 탈퇴 시간 기록
+        member.withdraw();
+
+        // 4. JPA 변경 감지를 통해 DB에 자동 반영
+        // 회원 행과 기존 작성 게시글은 삭제하지 않음
     }
 
     /** [API-401] 관리자 회원 목록 - keyword(이메일·아이디·닉네임), role, status 조건 검색 */

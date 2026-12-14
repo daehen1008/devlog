@@ -150,7 +150,11 @@ public class PostDto {
 				post.getThumbnailUrl(),
 				post.getWriter() != null ? post.getWriter().getId() : null,
 				post.getWriter() != null ? post.getWriter().getUsername() : null,
-				post.getWriter() != null ? post.getWriter().getNickname() : null,
+						post.getWriter() != null
+					    ? (post.getWriter().isWithdrawn()
+					        ? "탈퇴한 사용자"
+					        : post.getWriter().getNickname())
+					    : null,
 				post.getCategory() != null ? post.getCategory().getId() : null,
 				post.getCategory() != null ? post.getCategory().getSlug() : null,
 				post.getViewCnt(),
@@ -188,7 +192,11 @@ public class PostDto {
 				post.getStatus(),
 				post.getWriter() != null ? post.getWriter().getId() : null,
 				post.getWriter() != null ? post.getWriter().getUsername() : null,
-				post.getWriter() != null ? post.getWriter().getNickname() : null,
+						post.getWriter() != null
+					    ? (post.getWriter().isWithdrawn()
+					        ? "탈퇴한 사용자"
+					        : post.getWriter().getNickname())
+					    : null,
 				post.getCategory() != null ? post.getCategory().getId() : null,
 				post.getViewCnt(),
 				post.getLikeCnt(),
