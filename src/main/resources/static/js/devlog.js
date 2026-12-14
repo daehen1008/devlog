@@ -14,19 +14,19 @@
 
     // 화면키 → 주소 (PageController와 맞춰야 함)
     const ROUTES = {
-    'feed': '/',
-    'blog': '/@writer1', // TODO: 로그인 회원의 username으로 바꾸기
-    'write': '/write',
-    'myposts': '/my/posts',
-    'auth': '/login',
-    'mypage': '/mypage',
-    'stats': '/my/stats',
-    'admin-members': '/admin/members',
-    'admin-writers': '/admin/writer-applications',
-    'admin-reports': '/admin/reports',
-    'admin-contents': '/admin/contents',
-    'admin-categories': '/admin/categories'
-};
+	    'feed': '/',
+	    'blog': '/@writer1', // TODO: 로그인 회원의 username으로 바꾸기
+	    'write': '/write',
+	    'myposts': '/my/posts',
+	    'auth': '/login',
+	    'mypage': '/mypage',
+	    'stats': '/my/stats',
+	    'admin-members': '/admin/members',
+	    'admin-writers': '/admin/writer-applications',
+	    'admin-reports': '/admin/reports',
+	    'admin-contents': '/admin/contents',
+	    'admin-categories': '/admin/categories'
+	};
 
     const $ = (s) => document.querySelector(s);
 
@@ -101,8 +101,7 @@
         if (e.key === 'Enter'
                 && e.target.dataset.act === 'hsearch') {
 
-            location.href =
-                '/?keyword=' + encodeURIComponent(e.target.value);
+            		location.href = '/?keyword=' + encodeURIComponent(e.target.value);
         }
     });
 
@@ -138,5 +137,130 @@
 
         update();
     }
+	
+		// header에 로그인 회원 정보(닉네임) 표시
+	function decodeJwtPayload(token) {
+		if (!token || token.split('.').length !== 3) return null;
+		try {
+			const base64Url = token.split('.')[1];
+			const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+			const jsonPayload = decodeURIComponent(
+					atob(base64)
+					.split('')
+					.map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+					.join('')
+			);
+			return JSON.parse(jsonPayload);
+		} catch (_) {
+			return null;
+		}
+	}
 
+	function getCurrentSessionInfo() {
+		const token =
+			sessionStorage.getItem('accessToken') ||
+			localStorage.getItem('accessToken') ||
+			localStorage.getItem('token') ||
+			'';
+		const payload = decodeJwtPayload(token) || {};
+		const rawUser =
+			sessionStorage.getItem('loginMember') ||
+			localStorage.getItem('loginMember') ||
+			sessionStorage.getItem('loginUser') ||
+			localStorage.getItem('loginUser') ||
+			sessionStorage.getItem('user') ||
+			localStorage.getItem('user');
+
+		let parsedUser = {};
+		if (rawUser) {
+			try {
+				const temp = JSON.parse(rawUser);
+				if (temp && typeof temp === 'object') {
+					parsedUser = temp;
+				} else if (typeof temp === 'string') {
+					parsedUser = { username: temp };
+				}
+			} catch (_) {
+				parsedUser = { username: rawUser };
+			}
+		}
+
+		const nickname = String(
+			parsedUser.nickname ??
+			parsedUser.nickName ??
+			sessionStorage.getItem('nickname') ??
+			localStorage.getItem('nickname') ??
+			payload.nickname ??
+			payload.nickName ??
+			''
+		).trim();
+
+		const username = String(
+			parsedUser.username ??
+			parsedUser.loginId ??
+			sessionStorage.getItem('username') ??
+			localStorage.getItem('username') ??
+			payload.username ??
+			payload.sub ??
+			''
+		).trim();
+
+		const role = String(
+			parsedUser.role ??
+			parsedUser.memberRole ??
+			parsedUser.authority ??
+			sessionStorage.getItem('userRole') ??
+			localStorage.getItem('userRole') ??
+			payload.role ??
+			payload.auth ??
+			payload.authority ??
+			''
+		).toUpperCase();
+
+		const isLoggedIn = Boolean(token || username || nickname || role);
+		return { isLoggedIn, nickname, username, role };
+	}
+
+		function syncHeaderUI() {
+			const info = getCurrentSessionInfo();
+
+			// 1. 헤더 닉네임 표시
+			const nickEl = $('#headerNickname');
+			if (nickEl) {
+				if (info.isLoggedIn && info.nickname) {
+					nickEl.textContent = `${info.nickname}님`;
+					nickEl.style.display = '';
+					nickEl.style.flexShrink = '0';
+					nickEl.style.display = '';
+				} else {
+					nickEl.textContent = '';
+					nickEl.style.display = 'none';
+				}
+			}
+
+			// 2. 로그인 / 새 글 작성 버튼 제어
+			const loginBtn = $('#btnLogin') || $('[data-go="auth"]');
+			const writeBtn = $('#btnWritePost') || $('[data-go="write"]');
+
+			if (loginBtn) {
+				loginBtn.style.whiteSpace = 'nowrap';
+				loginBtn.style.flexShrink = '0';
+				loginBtn.style.display = info.isLoggedIn ? 'none' : '';
+			}
+			if (writeBtn) {
+				writeBtn.style.whiteSpace = 'nowrap';
+				writeBtn.style.flexShrink = '0';
+				const canWrite =
+					info.isLoggedIn &&
+					(info.role.includes('WRITER') || info.role.includes('ADMIN'));
+				writeBtn.style.display = canWrite ? '' : 'none';
+			}
+
+			// 3. 내 블로그 경로 동적 반영
+			if (info.username) {
+				ROUTES.blog = `/@${info.username}`;
+			}
+		}
+
+		syncHeaderUI();
 })();

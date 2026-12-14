@@ -57,6 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 처음 진입 시 예시 본문 앞뒤 공백 정리 및 미리보기 동기화
     if (bodyTextarea && bodyTextarea.value) { bodyTextarea.value = bodyTextarea.value.trim(); }
 
+	const previewBars = document.querySelectorAll(".bar, .pv-bar, .preview-bar");
 	const previewThumbWrap = document.getElementById("pvthumbWrap");
 	const previewThumb = document.getElementById("pvthumb");
 	
@@ -89,7 +90,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     titleInput?.addEventListener("input", syncPreview);
     bodyTextarea?.addEventListener("input", syncPreview);
-
+	summaryTextarea?.addEventListener("input", syncPreview);
+	thumbnailInput?.addEventListener("input", syncPreview);
+	
     function getCategoryId() {
         const raw = categorySelect?.value;
         if (!raw || raw === "카테고리 선택") { return null; }

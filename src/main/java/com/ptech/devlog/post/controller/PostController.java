@@ -1,6 +1,7 @@
 package com.ptech.devlog.post.controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -95,8 +96,16 @@ public class PostController {
             @PathVariable Long postId,
             @AuthenticationPrincipal Long loginMemberId,
             @Valid @RequestBody PostDto.StatusChangeRequest request) {
-    	
     	return ApiResponse.ok(postService.changeStatus(loginMemberId, postId, request));
+    }
+    
+    @Operation(summary = "[API-105] 글 상태 변경(관리자 글 숨김)", description = "권한: ADMIN Only")
+    @PatchMapping("/{postId}/hide")
+    public ResponseEntity<ApiResponse<PostDto.StatusResponse>> toggleHidePost(
+    		@AuthenticationPrincipal Long loginMemberId,
+    		@PathVariable Long postId){
+    	var result = postService.toggleHidePost(loginMemberId, postId);
+    	return ResponseEntity.ok(ApiResponse.ok(result));
     }
 
     @Operation(summary = "[API-106] 글 삭제", description = "권한: WRITER 본인 · 상태를 DELETED로 바꾸는 소프트 삭제")

@@ -61,7 +61,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
         @Param("fromDate") LocalDateTime fromDate,
         @Param("keyword") String keyword,
         Pageable pageable
-    );	
+    );
 	
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
 	@Query("update Post p set p.viewCnt = p.viewCnt + 1 where p.id = :postId")
