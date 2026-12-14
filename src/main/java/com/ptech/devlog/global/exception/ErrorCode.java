@@ -43,6 +43,8 @@ public enum ErrorCode {
     ALREADY_APPLIED(HttpStatus.CONFLICT, "이미 작성자 신청이 접수되어 있습니다."),
     INVALID_POST_STATUS_TRANSITION(HttpStatus.CONFLICT, "현재 상태에서 변경할 수 없습니다."),
     CATEGORY_IN_USE(HttpStatus.CONFLICT, "게시글이 있는 카테고리는 삭제할 수 없습니다."),
+    DUPLICATE_CATEGORY_NAME(HttpStatus.CONFLICT, "이미 사용 중인 카테고리명입니다."),
+    DUPLICATE_CATEGORY_SLUG(HttpStatus.CONFLICT, "이미 사용 중인 slug입니다."),
 
     // 500
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다.");

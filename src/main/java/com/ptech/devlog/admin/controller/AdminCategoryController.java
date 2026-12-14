@@ -1,7 +1,10 @@
 package com.ptech.devlog.admin.controller;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -34,14 +37,19 @@ import lombok.RequiredArgsConstructor;
 public class AdminCategoryController {
 
     private final CategoryService categoryService;
+    
+    @Operation(summary = "[API-415] 관리자 카테고리 목록", description = "권한: ADMIN 등록된 모든 카테고리조회, sortOrder 순")
+    @GetMapping
+    public ApiResponse<List<CategoryDto.AdminCategoryItem>> getCategories() { 
+    	return ApiResponse.ok(categoryService.getAdminCategories());
+    }
 
     @Operation(summary = "[API-406] 카테고리 등록", description = "권한: ADMIN · 오류: 409(이름·slug 중복)")
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
     public ApiResponse<CategoryDto.CategoryResponse> createCategory(
             @Valid @RequestBody CategoryDto.CreateRequest request) {
-        // TODO [API-406] return ApiResponse.ok(categoryService.createCategory(request));
-        return ApiResponse.ok(null);
+    	return ApiResponse.ok(categoryService.createCategory(request));
     }
 
     @Operation(summary = "[API-407] 카테고리 수정", description = "권한: ADMIN · 오류: 404 CATEGORY_NOT_FOUND")
@@ -49,15 +57,14 @@ public class AdminCategoryController {
     public ApiResponse<CategoryDto.CategoryResponse> updateCategory(
             @PathVariable Long categoryId,
             @Valid @RequestBody CategoryDto.UpdateRequest request) {
-        // TODO [API-407] return ApiResponse.ok(categoryService.updateCategory(categoryId, request));
-        return ApiResponse.ok(null);
+    	return ApiResponse.ok(categoryService.updateCategory(categoryId, request));
     }
 
     @Operation(summary = "[API-408] 카테고리 삭제", description = "권한: ADMIN · 글이 있으면 409 CATEGORY_IN_USE (삭제 대신 useYn = N으로 수정)")
     @DeleteMapping("/{categoryId}")
     public ApiResponse<Void> deleteCategory(
             @PathVariable Long categoryId) {
-        // TODO [API-408] return ApiResponse.ok(categoryService.deleteCategory(categoryId));
-        return ApiResponse.ok();
+    	categoryService.deleteCategory(categoryId);
+    	return ApiResponse.ok();
     }
 }

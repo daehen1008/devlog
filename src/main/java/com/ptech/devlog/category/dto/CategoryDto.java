@@ -1,5 +1,10 @@
 package com.ptech.devlog.category.dto;
 
+
+
+
+import com.ptech.devlog.category.entity.Category;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -10,12 +15,16 @@ public class CategoryDto {
     private CategoryDto() {
     }
 
-    /** [API-301] 카테고리 목록 항목 */
-    public record CategoryResponse(Long categoryId, String name, String slug) {
-    }
-
     /** 게시글 응답 안에 들어가는 카테고리 정보 */
     public record CategoryInfo(String name, String slug) {
+    }
+    
+    /** [API-301, 406, 407] 카테고리 응답 */
+    public record CategoryResponse(Long categoryId, String name, String slug) {
+        /** Category 엔티티 → 응답 DTO 변환 */
+        public static CategoryResponse from(Category c) {
+            return new CategoryResponse(c.getId(), c.getName(), c.getSlug());
+        }
     }
 
     /** [API-406] 카테고리 등록 요청 */
@@ -47,4 +56,16 @@ public class CategoryDto {
             @Pattern(regexp = "^[YN]$", message = "사용 여부는 Y 또는 N입니다.")
             String useYn) {
     }
+    
+    /** [API-415] 관리자 회원 목록 항목 */
+    public record AdminCategoryItem(
+            Long categoryId,
+            String name,
+            String slug,
+            Integer sortOrder,
+            String useYn,
+            Long postCount
+    ) {
+    }
+    
 }
