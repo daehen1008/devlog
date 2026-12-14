@@ -1,36 +1,332 @@
 <!DOCTYPE html>
 <!--
-  U-07 마이페이지
-  - 지금은 화면 프로토타입의 예시 데이터를 그대로 넣은 정적 화면
-  - TODO: API 구현 후 예시 데이터를 서버 데이터(th:each, th:text) 또는 fetch 호출로 바꾸기
+    U-07 마이페이지
+
+    [API-011] 내 정보 조회
+    [API-012] 내 정보 수정
+    [API-013] 비밀번호 변경
+
+    내 정보 조회는 my-info.js에서 처리
+    내 정보 수정은 my-info-edit.js에서 처리
+    비밀번호 변경은 password-change.js에서 처리
+
+    작성자 신청, 회원 탈퇴는 추후 연결
 -->
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
 <head th:replace="~{layout/fragments :: head('마이페이지')}"></head>
+
 <body>
+
+<!-- 프로필 이미지 숨김 처리 -->
+<style>
+    #defaultProfileImage[hidden],
+    #profileImage[hidden] {
+        display: none !important;
+    }
+</style>
+
 <header th:replace="~{layout/fragments :: header}"></header>
+
 <main class="wrap narrow stack">
-  <h1>마이페이지</h1>
-  <section class="box stack">
-    <h3>프로필</h3>
-    <div class="row" style="gap:16px"><i class="mini" style="width:88px;height:88px;margin:0"></i><label class="field" style="flex:1"><span>프로필 이미지 URL (선택)</span><input class="in" placeholder="https://..."></label></div><label class="field"><span>닉네임</span><input class="in" value="주니어박"></label><label class="field"><span>소개글</span><input class="in" value="Spring과 JPA를 공부하는 백엔드 개발자입니다."></label><label class="field"><span>이메일 (변경 불가)</span><input class="in" value="user1@devlog.com" disabled></label>
-    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="toast" data-msg="저장했어요">저장</button></div>
-  </section>
-  <section class="box stack">
-    <h3>비밀번호 변경</h3><label class="field"><span>현재 비밀번호</span><input class="in" type="password"></label><label class="field"><span>새 비밀번호</span><input class="in" type="password" placeholder="8~20자"></label>
-    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="toast" data-msg="비밀번호를 변경했어요">변경</button></div>
-  </section>
-  <section class="box stack">
-    <h3>작성자 신청</h3>
-    <div class="row"><span class="mut">현재 상태</span><span class="badge">신청 전</span></div><textarea class="in" placeholder="신청 사유를 입력하세요 (500자 이하)"></textarea>
-    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="apply">작성자 신청</button></div>
-  </section>
-  <section class="box stack">
-    <h3>회원 탈퇴</h3>
-    <p class="mut" style="margin:0">탈퇴해도 작성한 글은 남고, 작성자는 '탈퇴한 사용자'로 표시됩니다.</p>
-    <div><button class="btn danger" data-act="toast" data-msg="탈퇴 확인 단계가 여기에 들어가요">회원 탈퇴</button></div>
-  </section>
+
+    <h1>마이페이지</h1>
+
+    <!-- ====================================== -->
+    <!-- [API-011, API-012] 프로필 조회 및 수정 -->
+    <!-- ====================================== -->
+
+    <section class="box stack">
+
+        <h3>프로필</h3>
+
+        <!-- 프로필 이미지 및 이미지 URL -->
+        <div class="row" style="gap:16px">
+
+            <!-- 기본 프로필 이미지 -->
+            <i id="defaultProfileImage"
+               class="mini"
+               style="width:88px;height:88px;margin:0">
+            </i>
+
+            <!-- 실제 프로필 이미지 -->
+            <img id="profileImage"
+                 alt="프로필 이미지"
+                 style="width:88px;height:88px;
+                        border-radius:50%;object-fit:cover;"
+                 hidden>
+
+            <label class="field" style="flex:1">
+
+                <span>프로필 이미지 URL (선택)</span>
+
+                <input id="profileImageUrl"
+                       class="in"
+                       type="url"
+                       maxlength="500"
+                       placeholder="https://..."
+                       disabled>
+
+            </label>
+
+        </div>
+
+        <!-- 닉네임 -->
+        <label class="field">
+
+            <span>닉네임</span>
+
+            <input id="profileNickname"
+                   class="in"
+                   type="text"
+                   minlength="2"
+                   maxlength="20"
+                   placeholder="닉네임을 입력하세요"
+                   disabled>
+
+        </label>
+
+        <!-- 소개글 -->
+        <label class="field">
+
+            <span>소개글</span>
+
+            <input id="profileBio"
+                   class="in"
+                   type="text"
+                   maxlength="200"
+                   placeholder="소개글을 입력하세요"
+                   disabled>
+
+        </label>
+
+        <!-- 이메일: 변경 불가 -->
+        <label class="field">
+
+            <span>이메일 (변경 불가)</span>
+
+            <input id="profileEmail"
+                   class="in"
+                   type="email"
+                   disabled>
+
+        </label>
+
+        <!-- 아이디: 변경 불가 -->
+        <label class="field">
+
+            <span>아이디 (변경 불가)</span>
+
+            <input id="profileUsername"
+                   class="in"
+                   type="text"
+                   disabled>
+
+        </label>
+
+        <!-- 회원 권한: 변경 불가 -->
+        <label class="field">
+
+            <span>회원 권한</span>
+
+            <input id="profileRole"
+                   class="in"
+                   type="text"
+                   disabled>
+
+        </label>
+
+        <!-- 내 정보 조회 상태 메시지 -->
+        <p id="profileLoading"
+           class="mut"
+           role="status"
+           style="margin:0">
+
+            회원 정보를 불러오는 중입니다.
+
+        </p>
+
+        <!-- 프로필 오류 메시지 -->
+        <p id="profileError"
+           role="alert"
+           style="color:#dc2626;margin:0"
+           hidden>
+        </p>
+
+        <!-- 프로필 수정 성공 메시지 -->
+        <p id="profileSuccess"
+           role="status"
+           style="color:#16a34a;margin:0"
+           hidden>
+        </p>
+
+        <!-- 프로필 저장 버튼 -->
+        <div class="row"
+             style="justify-content:flex-end">
+
+            <button id="profileSaveButton"
+                    class="btn"
+                    type="button"
+                    disabled>
+
+                저장
+
+            </button>
+
+        </div>
+
+    </section>
+
+
+  	<!-- ====================================== -->
+<!-- [API-013] 비밀번호 변경 -->
+<!-- ====================================== -->
+<section class="box stack">
+
+    <h3>비밀번호 변경</h3>
+
+    <!-- 현재 비밀번호 -->
+    <label class="field">
+        <span>현재 비밀번호</span>
+        <input id="currentPassword"
+               class="in"
+               type="password"
+               autocomplete="current-password"
+               placeholder="현재 비밀번호를 입력하세요">
+    </label>
+
+    <!-- 새 비밀번호 -->
+    <label class="field">
+        <span>새 비밀번호</span>
+        <input id="newPassword"
+               class="in"
+               type="password"
+               minlength="8"
+               maxlength="20"
+               autocomplete="new-password"
+               placeholder="새 비밀번호를 입력하세요">
+    </label>
+
+    <!-- 비밀번호 유효성 안내 -->
+    <p class="mut" style="margin:0">
+        비밀번호는 8~20자이며,
+        영문·숫자·특수문자를 포함해야 합니다.
+    </p>
+
+    <!-- 비밀번호 변경 오류 메시지 -->
+    <p id="passwordChangeError"
+       role="alert"
+       style="color:#dc2626;margin:0"
+       hidden>
+    </p>
+
+    <!-- 비밀번호 변경 성공 메시지 -->
+    <p id="passwordChangeSuccess"
+       role="status"
+       style="color:#16a34a;margin:0"
+       hidden>
+    </p>
+
+    <!-- 비밀번호 변경 버튼 -->
+    <div class="row"
+         style="justify-content:flex-end">
+
+        <button id="passwordChangeButton"
+                class="btn"
+                type="button"
+                disabled>
+            변경
+        </button>
+
+    </div>
+
+</section>
+
+    <!-- ====================================== -->
+    <!-- [API-015] 작성자 신청 (추후 연결) -->
+    <!-- ====================================== -->
+
+    <section class="box stack">
+
+        <h3>작성자 신청</h3>
+
+        <div class="row">
+
+            <span class="mut">현재 상태</span>
+
+            <span id="writerApplyStatus"
+                  class="badge">
+
+                조회 중
+
+            </span>
+
+        </div>
+
+        <textarea class="in"
+                  placeholder="신청 사유를 입력하세요 (500자 이하)">
+        </textarea>
+
+        <div class="row"
+             style="justify-content:flex-end">
+
+            <button class="btn"
+                    data-act="apply">
+
+                작성자 신청
+
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- ====================================== -->
+    <!-- [API-014] 회원 탈퇴 (추후 연결) -->
+    <!-- ====================================== -->
+
+    <section class="box stack">
+
+        <h3>회원 탈퇴</h3>
+
+        <p class="mut" style="margin:0">
+
+            탈퇴해도 작성한 글은 남고,
+            작성자는 '탈퇴한 사용자'로 표시됩니다.
+
+        </p>
+
+        <div>
+
+            <button class="btn danger"
+                    data-act="toast"
+                    data-msg="탈퇴 확인 단계가 여기에 들어가요">
+
+                회원 탈퇴
+
+            </button>
+
+        </div>
+
+    </section>
+
 </main>
+
 <div th:replace="~{layout/fragments :: toast}"></div>
+
+<!-- 공통 JavaScript -->
 <script th:src="@{/js/devlog.js}"></script>
+
+<!-- [API-011] 내 정보 조회 전용 JavaScript -->
+<script th:src="@{/js/my-info.js}"></script>
+
+<!-- [API-012] 내 정보 수정 전용 JavaScript -->
+<script th:src="@{/js/my-info-edit.js}"></script>
+
+<!-- [API-013] 비밀번호 변경 전용 JavaScript -->
+<script th:src="@{/js/password-change.js}"></script>
+
 </body>
+
 </html>

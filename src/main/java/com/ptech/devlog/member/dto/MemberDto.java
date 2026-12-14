@@ -43,8 +43,10 @@ public class MemberDto {
             @Size(max = 200, message = "소개글은 200자 이하입니다.")
             String bio,
 
+            @Size(max = 500, message = "프로필 이미지 URL은 500자 이하입니다.")
             String profileImageUrl) {
-    }
+            }
+    
 
     /** [API-013] 비밀번호 변경 요청 */
     @Schema(name = "MemberPasswordChangeRequest", description = "[API-013] 비밀번호 변경 요청")

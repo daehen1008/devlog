@@ -1,21 +1,31 @@
 package com.ptech.devlog.member.service;
 
-import com.ptech.devlog.admin.dto.AdminDto;
-import com.ptech.devlog.global.response.PageResponse;
-import com.ptech.devlog.member.entity.Member;
-import com.ptech.devlog.member.entity.MemberStatus;
-import com.ptech.devlog.member.entity.WriterApplyStatus;
-import com.ptech.devlog.member.entity.MemberRole;
-import com.ptech.devlog.member.repository.MemberRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import com.ptech.devlog.admin.dto.AdminDto;
 import com.ptech.devlog.global.exception.BusinessException;
 import com.ptech.devlog.global.exception.ErrorCode;
+import com.ptech.devlog.global.response.PageResponse;
+import com.ptech.devlog.member.dto.MemberDto;
+import com.ptech.devlog.member.entity.Member;
+import com.ptech.devlog.member.entity.MemberRole;
+import com.ptech.devlog.member.entity.MemberStatus;
+import com.ptech.devlog.member.entity.WriterApplyStatus;
+import com.ptech.devlog.member.repository.MemberRepository;
+
+import lombok.RequiredArgsConstructor;
+
+import org.jsoup.Jsoup;
+import org.jsoup.safety.Safelist;
+
+import java.net.URI;
+import java.net.URISyntaxException;
 
 /**
  * 내 정보·탈퇴·작성자 신청·내 글/북마크 목록 (API-011 ~ 017) + 관리자 회원 관리 (API-401 ~ 405)
@@ -29,7 +39,171 @@ import com.ptech.devlog.global.exception.ErrorCode;
 @Transactional(readOnly = true)
 public class MemberService {
 
-    private final MemberRepository memberRepository;
+	private final MemberRepository memberRepository;
+	private final PasswordEncoder passwordEncoder;
+    
+    /** [API-011] 로그인한 회원의 내 정보 조회 */
+    public MemberDto.MyInfoResponse getMyInfo(Long memberId) {
+
+        // 1. JWT 인증을 통해 전달받은 회원 ID로 회원 조회
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
+
+        // 2. 조회한 회원 정보를 응답 DTO로 변환하여 반환
+        return toMyInfoResponse(member);
+    }
+
+    /** [API-012] 로그인한 회원의 내 정보 수정 */
+    @Transactional
+    public MemberDto.MyInfoResponse updateMyInfo(
+            Long memberId, MemberDto.UpdateRequest request) {
+
+        // 1. JWT 인증을 통해 전달받은 회원 ID로 회원 조회
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
+
+        // 2. 요청 DTO에서 닉네임 가져오기
+        String nickname = request.nickname();
+
+        // 3. 닉네임 미입력 방지
+        if (nickname == null || nickname.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        // 4. 닉네임의 HTML 태그 제거 (NFR-005)
+        nickname = Jsoup.clean(nickname, Safelist.none());
+        nickname = Jsoup.parse(nickname).text().strip();
+
+        // 5. HTML 태그 제거 후 닉네임 유효성 재검증
+        if (nickname.isBlank()
+                || nickname.length() < 2
+                || nickname.length() > 20) {
+
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        // 6. 소개글 처리
+        // 생략 또는 null이면 기존 값 유지
+        String bio = member.getBio();
+
+        if (request.bio() != null) {
+
+            bio = request.bio().strip();
+
+            // 빈 문자열 또는 공백만 입력한 경우 삭제
+            if (bio.isBlank()) {
+                bio = null;
+            }
+        }
+
+        // 7. 프로필 이미지 URL 처리
+        // 생략 또는 null이면 기존 값 유지
+        String profileImageUrl = member.getProfileImageUrl();
+
+        if (request.profileImageUrl() != null) {
+
+            profileImageUrl = request.profileImageUrl().strip();
+
+            // 빈 문자열 또는 공백만 입력한 경우 삭제
+            if (profileImageUrl.isBlank()) {
+
+                profileImageUrl = null;
+
+            } else {
+
+                // 새로 입력한 프로필 이미지 URL 검증
+                validateProfileImageUrl(profileImageUrl);
+            }
+        }
+
+        // 8. 회원 프로필 정보 수정
+        // 이메일, 아이디, 비밀번호, 회원 권한은 변경하지 않음
+        member.updateProfile(nickname, bio, profileImageUrl);
+
+        // 9. 수정된 회원 정보를 응답 DTO로 변환하여 반환
+        // JPA 변경 감지를 통해 DB에 자동 반영
+        return toMyInfoResponse(member);
+    }
+    
+    /** [API-013] 로그인한 회원의 비밀번호 변경 */
+    @Transactional
+    public void changePassword(
+            Long memberId,
+            MemberDto.PasswordChangeRequest request) {
+
+        // 1. JWT 인증을 통해 전달받은 회원 ID로 회원 조회
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
+
+        // 2. 현재 비밀번호와 DB에 저장된 암호화 비밀번호 비교
+        if (!passwordEncoder.matches(
+                request.currentPassword(),
+                member.getPassword())) {
+
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        // 3. 새 비밀번호 BCrypt 암호화
+        String encodedPassword =
+                passwordEncoder.encode(request.newPassword());
+
+        // 4. 회원 비밀번호 변경
+        member.changePassword(encodedPassword);
+
+        // 5. JPA 변경 감지를 통해 DB에 자동 반영
+    }
+    
+    /**
+     * [API-012] 프로필 이미지 URL 유효성 검증
+     * HTTP 및 HTTPS 형식의 주소만 허용
+     */
+    private void validateProfileImageUrl(String profileImageUrl) {
+
+        try {
+
+            // 문자열을 URI 객체로 변환
+            URI uri = new URI(profileImageUrl);
+
+            // URL 프로토콜 확인
+            String scheme = uri.getScheme();
+
+            // HTTP 또는 HTTPS 주소인지 확인
+            boolean validScheme =
+                    "http".equalsIgnoreCase(scheme)
+                    || "https".equalsIgnoreCase(scheme);
+
+            // 프로토콜, 호스트 및 사용자 인증 정보 검증
+            if (!validScheme
+                    || uri.getHost() == null
+                    || uri.getUserInfo() != null) {
+
+                throw new BusinessException(ErrorCode.INVALID_INPUT);
+            }
+
+        } catch (URISyntaxException e) {
+
+            // 올바르지 않은 URL 형식
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+    }
+    
+    /** 회원 엔티티를 내 정보 응답 DTO로 변환 (API-011, API-012 공통) */
+    private MemberDto.MyInfoResponse toMyInfoResponse(Member member) {
+
+        return new MemberDto.MyInfoResponse(
+                member.getId(),
+                member.getEmail(),
+                member.getUsername(),
+                member.getNickname(),
+                member.getBio(),
+                member.getProfileImageUrl(),
+                member.getRole(),
+                member.getWriterApplyStatus()
+        );
+    }
 
     /** [API-401] 관리자 회원 목록 - keyword(이메일·아이디·닉네임), role, status 조건 검색 */
     public PageResponse<AdminDto.MemberItem> getMembersForAdmin(
@@ -45,7 +219,6 @@ public class MemberService {
         return PageResponse.from(result.map(AdminDto.MemberItem::from));
     }
 
-    // TODO: 나머지 API-011 ~ 016, 403 ~ 405 메서드 구현
     
     /** [API-403] 관리자 회원 정지·해제 */
     @Transactional
