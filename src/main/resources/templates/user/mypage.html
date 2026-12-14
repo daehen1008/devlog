@@ -4,17 +4,17 @@
 
     [API-011] 내 정보 조회
     [API-012] 내 정보 수정
+    [API-013] 비밀번호 변경
 
     내 정보 조회는 my-info.js에서 처리
     내 정보 수정은 my-info-edit.js에서 처리
+    비밀번호 변경은 password-change.js에서 처리
 
-    비밀번호 변경, 작성자 신청, 회원 탈퇴는 추후 연결
+    작성자 신청, 회원 탈퇴는 추후 연결
 -->
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="~{layout/fragments :: head('마이페이지')}"></head>
-
-<body>
 
 <body>
 
@@ -178,48 +178,69 @@
     </section>
 
 
-    <!-- ====================================== -->
-    <!-- [API-013] 비밀번호 변경 (추후 연결) -->
-    <!-- ====================================== -->
+  	<!-- ====================================== -->
+<!-- [API-013] 비밀번호 변경 -->
+<!-- ====================================== -->
+<section class="box stack">
 
-    <section class="box stack">
+    <h3>비밀번호 변경</h3>
 
-        <h3>비밀번호 변경</h3>
+    <!-- 현재 비밀번호 -->
+    <label class="field">
+        <span>현재 비밀번호</span>
+        <input id="currentPassword"
+               class="in"
+               type="password"
+               autocomplete="current-password"
+               placeholder="현재 비밀번호를 입력하세요">
+    </label>
 
-        <label class="field">
+    <!-- 새 비밀번호 -->
+    <label class="field">
+        <span>새 비밀번호</span>
+        <input id="newPassword"
+               class="in"
+               type="password"
+               minlength="8"
+               maxlength="20"
+               autocomplete="new-password"
+               placeholder="새 비밀번호를 입력하세요">
+    </label>
 
-            <span>현재 비밀번호</span>
+    <!-- 비밀번호 유효성 안내 -->
+    <p class="mut" style="margin:0">
+        비밀번호는 8~20자이며,
+        영문·숫자·특수문자를 포함해야 합니다.
+    </p>
 
-            <input class="in"
-                   type="password">
+    <!-- 비밀번호 변경 오류 메시지 -->
+    <p id="passwordChangeError"
+       role="alert"
+       style="color:#dc2626;margin:0"
+       hidden>
+    </p>
 
-        </label>
+    <!-- 비밀번호 변경 성공 메시지 -->
+    <p id="passwordChangeSuccess"
+       role="status"
+       style="color:#16a34a;margin:0"
+       hidden>
+    </p>
 
-        <label class="field">
+    <!-- 비밀번호 변경 버튼 -->
+    <div class="row"
+         style="justify-content:flex-end">
 
-            <span>새 비밀번호</span>
+        <button id="passwordChangeButton"
+                class="btn"
+                type="button"
+                disabled>
+            변경
+        </button>
 
-            <input class="in"
-                   type="password"
-                   placeholder="8~20자">
+    </div>
 
-        </label>
-
-        <div class="row"
-             style="justify-content:flex-end">
-
-            <button class="btn"
-                    data-act="toast"
-                    data-msg="비밀번호를 변경했어요">
-
-                변경
-
-            </button>
-
-        </div>
-
-    </section>
-
+</section>
 
     <!-- ====================================== -->
     <!-- [API-015] 작성자 신청 (추후 연결) -->
@@ -302,6 +323,9 @@
 
 <!-- [API-012] 내 정보 수정 전용 JavaScript -->
 <script th:src="@{/js/my-info-edit.js}"></script>
+
+<!-- [API-013] 비밀번호 변경 전용 JavaScript -->
+<script th:src="@{/js/password-change.js}"></script>
 
 </body>
 

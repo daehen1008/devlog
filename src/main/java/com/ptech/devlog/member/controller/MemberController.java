@@ -61,12 +61,18 @@ public class MemberController {
                 memberService.updateMyInfo(loginMemberId, request));
     }
 
-    @Operation(summary = "[API-013] 비밀번호 변경", description = "권한: 회원 · 현재 비밀번호가 틀리면 400 INVALID_INPUT")
+    /** [API-013] 로그인한 회원의 비밀번호 변경 */
+    @Operation(summary = "[API-013] 비밀번호 변경",
+            description = "권한: 회원 · 현재 비밀번호가 틀리면 400 INVALID_INPUT")
     @PatchMapping("/password")
     public ApiResponse<Void> changePassword(
+            @AuthenticationPrincipal Long loginMemberId,
             @Valid @RequestBody MemberDto.PasswordChangeRequest request) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-013] return ApiResponse.ok(memberService.changePassword(loginMemberId, request));
+
+        // 1. 로그인한 회원의 비밀번호 변경
+        memberService.changePassword(loginMemberId, request);
+
+        // 2. 비밀번호 변경 성공 응답 반환
         return ApiResponse.ok();
     }
 
