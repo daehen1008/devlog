@@ -1,6 +1,7 @@
 package com.ptech.devlog.post.controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -15,12 +16,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ptech.devlog.global.response.ApiResponse;
 import com.ptech.devlog.global.response.PageResponse;
+import com.ptech.devlog.global.util.ViewerKeyGenerator;
 import com.ptech.devlog.post.dto.PostDto;
 import com.ptech.devlog.post.service.PostService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
@@ -50,56 +53,69 @@ public class PostController {
             @RequestParam(required = false) String username,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        // TODO [API-101] return ApiResponse.ok(postService.getFeed(sort, period, category, tag, keyword, username, page, size));
-        return ApiResponse.ok(null);
+    	return ApiResponse.ok(postService.getFeed(sort, period, category, tag, keyword, username, page, size));
     }
 
     @Operation(summary = "[API-102] 글 상세", description = "권한: 전체 · 조회수는 하루 1회, 본인 제외 · 오류: 404 POST_NOT_FOUND")
     @GetMapping("/{postId}")
     public ApiResponse<PostDto.DetailResponse> getPost(
-            @PathVariable Long postId) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // 비회원 조회수 중복 방지용 viewerKey: 쿠키 또는 IP로 만들기
-        // TODO [API-102] return ApiResponse.ok(postService.getPost(postId, loginMemberId, viewerKey));
-        return ApiResponse.ok(null);
+            @PathVariable Long postId,
+            @AuthenticationPrincipal Long loginMemberId,
+            HttpServletRequest request) {
+    	
+    	String ip = extractClientIp(request);
+    	String userAgent = request.getHeader("User-Agent");
+    	String viewerKey = ViewerKeyGenerator.create(loginMemberId, ip, userAgent);
+    	return ApiResponse.ok(postService.getPost(postId, loginMemberId, viewerKey));
     }
 
     @Operation(summary = "[API-103] 글 작성", description = "권한: WRITER · status: DRAFT / PUBLISHED · 오류: 400 CATEGORY_NOT_AVAILABLE, 403 FORBIDDEN")
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
     public ApiResponse<PostDto.CreateResponse> createPost(
-            @Valid @RequestBody PostDto.CreateRequest request) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-103] return ApiResponse.ok(postService.createPost(loginMemberId, request));
-        return ApiResponse.ok(null);
+            @Valid @RequestBody PostDto.CreateRequest request,
+            @AuthenticationPrincipal Long loginMemberId) { 
+    	// Long loginMemberId = 1L;
+    	return ApiResponse.ok(postService.createPost(loginMemberId, request));
     }
 
     @Operation(summary = "[API-104] 글 수정", description = "권한: WRITER 본인 · 상태는 API-105로만 변경 · 오류: 403 FORBIDDEN, 404 POST_NOT_FOUND")
     @PutMapping("/{postId}")
     public ApiResponse<PostDto.IdResponse> updatePost(
             @PathVariable Long postId,
+            @AuthenticationPrincipal Long loginMemberId,
             @Valid @RequestBody PostDto.UpdateRequest request) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-104] return ApiResponse.ok(postService.updatePost(loginMemberId, postId, request));
-        return ApiResponse.ok(null);
+    	
+    	return ApiResponse.ok(postService.updatePost(loginMemberId, postId, request));
     }
 
     @Operation(summary = "[API-105] 글 상태 변경", description = "권한: WRITER 본인 · 전환 규칙 위반 시 409 INVALID_POST_STATUS_TRANSITION")
     @PatchMapping("/{postId}/status")
     public ApiResponse<PostDto.StatusResponse> changeStatus(
             @PathVariable Long postId,
+            @AuthenticationPrincipal Long loginMemberId,
             @Valid @RequestBody PostDto.StatusChangeRequest request) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-105] return ApiResponse.ok(postService.changeStatus(loginMemberId, postId, request));
-        return ApiResponse.ok(null);
+    	
+    	return ApiResponse.ok(postService.changeStatus(loginMemberId, postId, request));
     }
 
     @Operation(summary = "[API-106] 글 삭제", description = "권한: WRITER 본인 · 상태를 DELETED로 바꾸는 소프트 삭제")
     @DeleteMapping("/{postId}")
     public ApiResponse<Void> deletePost(
-            @PathVariable Long postId) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-106] return ApiResponse.ok(postService.deletePost(loginMemberId, postId));
+            @PathVariable Long postId,
+            @AuthenticationPrincipal Long loginMemberId) {
+    	
+    	postService.deletePost(loginMemberId,postId);
         return ApiResponse.ok();
     }
+    
+    // viewerKey 생성용 Data(IP)추출 
+    private String extractClientIp(HttpServletRequest request) {
+    	String forwarded = request.getHeader("X-Forwarded-For");
+    	if (forwarded != null && !forwarded.isBlank()) {
+    		return forwarded.split(",")[0].trim();
+    	}
+    	return request.getRemoteAddr();
+    }
+    
 }
