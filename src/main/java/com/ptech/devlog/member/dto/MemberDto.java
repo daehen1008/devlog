@@ -1,9 +1,8 @@
 package com.ptech.devlog.member.dto;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
-import com.ptech.devlog.category.dto.CategoryDto;
+import com.ptech.devlog.post.entity.Post;
 import com.ptech.devlog.member.entity.MemberRole;
 import com.ptech.devlog.member.entity.WriterApplyStatus;
 import com.ptech.devlog.post.entity.PostStatus;
@@ -77,22 +76,67 @@ public class MemberDto {
     @Schema(name = "MemberWriterApplyResponse", description = "[API-015] 작성자 신청 응답")
     public record WriterApplyResponse(WriterApplyStatus status) {
     }
-
-    /** [API-016] 내 글 관리 목록 항목: 피드 항목 + status, hidden, createdAt (임시저장·비공개 포함) */
+    /**
+     * [API-016] 내 글 관리 목록 항목
+     * 기존 피드 항목 + status, hidden, createdAt
+     */
     @Schema(name = "MemberMyPostItem", description = "[API-016] 내 글 관리 목록 항목")
     public record MyPostItem(
-            Long postId,
+            Long id,
             String title,
             String summary,
             String thumbnailUrl,
-            CategoryDto.CategoryInfo category,
-            List<String> tags,
-            int likeCount,
-            int commentCount,
-            int viewCount,
+            Long writerId,
+            String writerUsername,
+            String writerNickname,
+            Long categoryId,
+            String categorySlug,
+            Integer viewCnt,
+            Integer likeCnt,
+            Integer commentCnt,
             LocalDateTime publishedAt,
             PostStatus status,
             boolean hidden,
             LocalDateTime createdAt) {
+
+        public static MyPostItem from(Post post) {
+
+            return new MyPostItem(
+                    post.getId(),
+                    post.getTitle(),
+                    post.getSummary(),
+                    post.getThumbnailUrl(),
+
+                    post.getWriter() != null
+                            ? post.getWriter().getId()
+                            : null,
+
+                    post.getWriter() != null
+                            ? post.getWriter().getUsername()
+                            : null,
+
+                    post.getWriter() != null
+                            ? (post.getWriter().isWithdrawn()
+                                    ? "탈퇴한 사용자"
+                                    : post.getWriter().getNickname())
+                            : null,
+
+                    post.getCategory() != null
+                            ? post.getCategory().getId()
+                            : null,
+
+                    post.getCategory() != null
+                            ? post.getCategory().getSlug()
+                            : null,
+
+                    post.getViewCnt(),
+                    post.getLikeCnt(),
+                    post.getCommentCnt(),
+                    post.getPublishedAt(),
+                    post.getStatus(),
+                    post.isHidden(),
+                    post.getCreatedAt()
+            );
+        }
     }
 }
