@@ -106,14 +106,20 @@ public class MemberController {
                 memberService.applyWriter(loginMemberId, request));
     }
 
-    @Operation(summary = "[API-016] 내 글 관리 목록", description = "권한: WRITER · 임시저장·비공개 포함, status로 필터")
+    /** [API-016] 로그인한 작성자의 내 글 관리 목록 조회 */
+    @Operation(summary = "[API-016] 내 글 관리 목록",
+            description = "권한: WRITER · 임시저장·비공개·숨김 포함 · 삭제 제외 · status로 필터")
     @GetMapping("/posts")
     public ApiResponse<PageResponse<MemberDto.MyPostItem>> getMyPosts(
+            @AuthenticationPrincipal Long loginMemberId,
             @RequestParam(required = false) PostStatus status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-016] return ApiResponse.ok(memberService.getMyPosts(loginMemberId, status, page, size));
-        return ApiResponse.ok(null);
+
+        // 1. 로그인한 작성자의 게시글 목록 조회
+        // 2. 상태별 필터링 및 페이징 결과를 공통 응답 형식으로 반환
+        return ApiResponse.ok(
+                memberService.getMyPosts(
+                        loginMemberId, status, page, size));
     }
 }

@@ -1,12 +1,17 @@
 package com.ptech.devlog.member.service;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+
+import org.jsoup.Jsoup;
+import org.jsoup.safety.Safelist;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.ptech.devlog.admin.dto.AdminDto;
 import com.ptech.devlog.global.exception.BusinessException;
@@ -18,18 +23,15 @@ import com.ptech.devlog.member.entity.MemberRole;
 import com.ptech.devlog.member.entity.MemberStatus;
 import com.ptech.devlog.member.entity.WriterApplyStatus;
 import com.ptech.devlog.member.repository.MemberRepository;
+import com.ptech.devlog.post.Repository.PostRepository;
+import com.ptech.devlog.post.entity.Post;
+import com.ptech.devlog.post.entity.PostStatus;
 
 import lombok.RequiredArgsConstructor;
 
-import org.jsoup.Jsoup;
-import org.jsoup.safety.Safelist;
-
-import java.net.URI;
-import java.net.URISyntaxException;
-
 /**
  * 내 정보·탈퇴·작성자 신청·내 글/북마크 목록 (API-011 ~ 017) + 관리자 회원 관리 (API-401 ~ 405)
- * TODO: PostRepository, BookmarkRepository 주입
+ * TODO: BookmarkRepository 주입
  *
  * 조회 메서드는 클래스 기본값(readOnly = true)을 따르고,
  * 저장·수정·삭제 메서드에는 @Transactional을 따로 붙인다.
@@ -41,6 +43,7 @@ public class MemberService {
 
 	private final MemberRepository memberRepository;
 	private final PasswordEncoder passwordEncoder;
+	private final PostRepository postRepository;
     
     /** [API-011] 로그인한 회원의 내 정보 조회 */
     public MemberDto.MyInfoResponse getMyInfo(Long memberId) {
@@ -278,6 +281,61 @@ public class MemberService {
         // 7. 작성자 신청 상태를 응답 DTO로 반환
         return new MemberDto.WriterApplyResponse(
                 member.getWriterApplyStatus()
+        );
+    }
+    
+    /**
+     * [API-016] 로그인한 작성자의 내 글 관리 목록 조회
+     *
+     * - WRITER 권한만 조회 가능
+     * - 본인이 작성한 게시글만 조회
+     * - 삭제된 게시글 제외
+     * - 임시저장, 비공개, 숨김 게시글 포함
+     * - 상태별 필터링 및 최신순 페이징
+     */
+    public PageResponse<MemberDto.MyPostItem> getMyPosts(
+            Long memberId,
+            PostStatus status,
+            int page,
+            int size) {
+
+        // 1. JWT 인증을 통해 전달받은 회원 ID로 회원 조회
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
+
+        // 2. 작성자 권한 확인
+        // WRITER만 조회 가능하며 USER, ADMIN은 조회 불가능
+        if (member.getRole() != MemberRole.WRITER) {
+
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+
+        // 3. 페이징 및 최신순 정렬 설정
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 1) - 1,
+                Math.min(Math.max(size, 1), 50),
+                Sort.by(
+                        Sort.Direction.DESC,
+                        "createdAt",
+                        "id"
+                )
+        );
+
+        // 4. 본인이 작성한 게시글 조회
+        // DELETED 상태는 항상 제외
+        // status가 null이면 전체 상태 조회
+        Page<Post> result = postRepository.findMyPosts(
+                memberId,
+                PostStatus.DELETED,
+                status,
+                pageable
+        );
+
+        // 5. 게시글 엔티티를 응답 DTO로 변환
+        // 공통 페이징 응답 형식으로 반환
+        return PageResponse.from(
+                result.map(MemberDto.MyPostItem::from)
         );
     }
 
