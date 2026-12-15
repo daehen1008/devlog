@@ -448,17 +448,17 @@
                 return;
             }
 
-            // 작성자 권한 없음
-            if (response.status === 403) {
+			// 작성자 및 관리자 권한 없음
+			if (response.status === 403) {
 
-                canRetry = false;
+			    canRetry = false;
 
-                showError(
-                    '내 글 관리는 작성자 회원만 이용할 수 있습니다.'
-                );
+			    showError(
+			        '내 글 관리는 작성자 및 관리자만 이용할 수 있습니다.'
+			    );
 
-                return;
-            }
+			    return;
+			}
 
             const result = await response.json();
 
