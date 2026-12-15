@@ -83,9 +83,9 @@
                 toast(d.msg);
                 break;
 
-            case 'logout':
-                toast('로그아웃 기능은 JWT 구현 후 연결돼요');
-                break;
+			case 'logout':
+			    // 실제 로그아웃 처리는 logout.js에서 담당
+			    break;
 
             default:
                 if (d.act && d.act !== 'search'
