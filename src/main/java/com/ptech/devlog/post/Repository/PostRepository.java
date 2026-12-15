@@ -2,6 +2,7 @@ package com.ptech.devlog.post.Repository;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -98,22 +99,6 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
 	@Query("update Post p set p.viewCnt = p.viewCnt + 1 where p.id = :postId")
 	void incrementViewCnt(@Param("postId") Long postId);
-
-	@Modifying
-	@Query("UPDATE Post p "
-			+ "SET p.likeCnt = p.likeCnt + 1 "
-			+ "WHERE p.id = :postId")
-	int increaseLikeCount(@Param("postId") Long postId);
-
-	@Query("SELECT p.likeCnt "
-			+ "FROM Post p "
-			+ "WHERE p.id = :postId")
-	int findLikeCountById(@Param("postId") Long postId);
-
-	@Modifying
-	@Query("UPDATE Post p "
-			+ "SET p.likeCnt = p.likeCnt - 1 "
-			+ "WHERE p.id = :postId "
-			+ "AND p.likeCnt > 0")
-	int decreaseLikeCount(@Param("postId") Long postId);
+	
+	List<Post> findAllByWriterIdAndStatusNotAndHiddenYnNot(Long writerId, PostStatus status, String hiddenYn);
 }
