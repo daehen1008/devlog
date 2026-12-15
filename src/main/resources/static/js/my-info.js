@@ -35,6 +35,8 @@
     if (!nickname || !saveButton) {
         return;
     }
+	// 현재 회원의 권한 및 작성자 신청 상태 저장
+	let currentWriterInfo = null;
 
     // 2. 회원 권한 표시 문구
     const ROLE_LABELS = {
@@ -151,31 +153,48 @@
 
     });
 
-    // 10. 회원 정보를 마이페이지에 표시
-    function renderMyInfo(member) {
+	// 10. 회원 정보를 마이페이지에 표시
+	function renderMyInfo(member) {
 
-        nickname.value = member.nickname ?? '';
-        bio.value = member.bio ?? '';
+	    nickname.value = member.nickname ?? '';
 
-        profileImageUrl.value =
-            member.profileImageUrl ?? '';
+	    bio.value = member.bio ?? '';
 
-        email.value = member.email ?? '';
-        username.value = member.username ?? '';
+	    profileImageUrl.value =
+	        member.profileImageUrl ?? '';
 
-        role.value =
-            ROLE_LABELS[member.role]
-            ?? member.role
-            ?? '';
+	    email.value = member.email ?? '';
 
-        writerApplyStatus.textContent =
-            STATUS_LABELS[member.writerApplyStatus]
-            ?? member.writerApplyStatus
-            ?? '확인 불가';
+	    username.value = member.username ?? '';
 
-        renderProfileImage(member.profileImageUrl);
+	    role.value =
+	        ROLE_LABELS[member.role]
+	        ?? member.role
+	        ?? '';
 
-    }
+	    writerApplyStatus.textContent =
+	        STATUS_LABELS[member.writerApplyStatus]
+	        ?? member.writerApplyStatus
+	        ?? '확인 불가';
+
+	    renderProfileImage(member.profileImageUrl);
+
+	    // [API-015] 작성자 신청에 필요한 회원 정보 저장
+	    currentWriterInfo = {
+
+	        role: member.role,
+
+	        writerApplyStatus: member.writerApplyStatus
+	    };
+
+	    // [API-015] 회원 정보 조회 및 갱신 완료 이벤트 전달
+	    document.dispatchEvent(
+	        new CustomEvent('devlog:my-info-updated', {
+
+	            detail: { ...currentWriterInfo }
+	        })
+	    );
+	}
 
     // ==========================================
     // [API-011] 내 정보 조회 API 연결
@@ -266,25 +285,66 @@
 
             console.error('내 정보 조회 오류:', error);
 
-        } finally {
+			} finally {
 
-            // 19. 조회 중 메시지 숨기기
-            profileLoading.hidden = true;
+			    // 19. 조회 중 메시지 숨기기
+			    profileLoading.hidden = true;
 
-        }
+			    // [API-015] 회원 정보 조회 실패 전달
+			    if (!currentWriterInfo) {
+
+			        document.dispatchEvent(
+			            new CustomEvent('devlog:my-info-failed')
+			        );
+			    }
+			}
 
     }
 
-    // 20. API-012에서 사용할 공통 기능 제공
-    window.DevLogMyInfo = {
+	// 20. API-012, API-015에서 사용할 공통 기능 제공
+	window.DevLogMyInfo = {
 
-        renderMyInfo: renderMyInfo,
-        setEditable: setEditable,
-        clearMessages: clearMessages,
-        showError: showError,
-        redirectToLogin: redirectToLogin
+	    renderMyInfo: renderMyInfo,
 
-    };
+	    setEditable: setEditable,
+
+	    clearMessages: clearMessages,
+
+	    showError: showError,
+
+	    redirectToLogin: redirectToLogin,
+
+	    // [API-015] 현재 작성자 신청 관련 정보 반환
+	    getWriterInfo: function () {
+
+	        return currentWriterInfo
+	            ? { ...currentWriterInfo }
+	            : null;
+	    },
+
+	    // [API-015] 작성자 신청 성공 후 상태 갱신
+	    updateWriterApplyStatus: function (status) {
+
+	        if (!currentWriterInfo) {
+
+	            return;
+	        }
+
+	        currentWriterInfo.writerApplyStatus = status;
+
+	        writerApplyStatus.textContent =
+	            STATUS_LABELS[status]
+	            ?? status
+	            ?? '확인 불가';
+
+	        document.dispatchEvent(
+	            new CustomEvent('devlog:my-info-updated', {
+
+	                detail: { ...currentWriterInfo }
+	            })
+	        );
+	    }
+	};
 
     // 21. 마이페이지 접속 시 내 정보 자동 조회
     loadMyInfo();

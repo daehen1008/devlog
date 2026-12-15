@@ -6,13 +6,13 @@
     [API-012] 내 정보 수정
     [API-013] 비밀번호 변경
     [API-014] 회원 탈퇴
+    [API-015] 작성자 신청
 
     내 정보 조회는 my-info.js에서 처리
     내 정보 수정은 my-info-edit.js에서 처리
     비밀번호 변경은 password-change.js에서 처리
     회원 탈퇴는 withdraw.js에서 처리
-
-    작성자 신청은 추후 연결
+	작성자 신청은 writer-application.js에서 처리
 -->
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 
@@ -245,43 +245,88 @@
 </section>
 
     <!-- ====================================== -->
-    <!-- [API-015] 작성자 신청 (추후 연결) -->
-    <!-- ====================================== -->
+<!-- [API-015] 작성자 신청 -->
+<!-- ====================================== -->
 
-    <section class="box stack">
+<section class="box stack">
 
-        <h3>작성자 신청</h3>
+    <h3>작성자 신청</h3>
 
-        <div class="row">
+    <!-- 현재 작성자 신청 상태 -->
+    <div class="row">
 
-            <span class="mut">현재 상태</span>
+        <span class="mut">현재 상태</span>
 
-            <span id="writerApplyStatus"
-                  class="badge">
+        <span id="writerApplyStatus"
+              class="badge">
+            조회 중
+        </span>
 
-                조회 중
+    </div>
 
-            </span>
+    <!-- 작성자 신청 상태별 안내 메시지 -->
+    <p id="writerApplyGuide"
+       class="mut"
+       role="status"
+       style="margin:0">
 
-        </div>
+        회원 정보를 불러오는 중입니다.
 
-        <textarea class="in"
-                  placeholder="신청 사유를 입력하세요 (500자 이하)">
-        </textarea>
+    </p>
 
-        <div class="row"
-             style="justify-content:flex-end">
+    <!-- 작성자 신청 사유 -->
+    <label class="field">
 
-            <button class="btn"
-                    data-act="apply">
+        <span>신청 사유</span>
 
-                작성자 신청
+        <textarea id="writerApplyReason"
+                  class="in"
+                  maxlength="500"
+                  rows="5"
+                  placeholder="신청 사유를 입력하세요 (500자 이하)"
+                  disabled></textarea>
 
-            </button>
+    </label>
 
-        </div>
+    <!-- 신청 사유 글자 수 -->
+    <p id="writerApplyCount"
+       class="mut"
+       style="margin:0;text-align:right">
 
-    </section>
+        0 / 500자
+
+    </p>
+
+    <!-- 작성자 신청 오류 메시지 -->
+    <p id="writerApplyError"
+       role="alert"
+       style="color:#dc2626;margin:0"
+       hidden>
+    </p>
+
+    <!-- 작성자 신청 성공 메시지 -->
+    <p id="writerApplySuccess"
+       role="status"
+       style="color:#16a34a;margin:0"
+       hidden>
+    </p>
+
+    <!-- 작성자 신청 버튼 -->
+    <div class="row"
+         style="justify-content:flex-end">
+
+        <button id="writerApplyButton"
+                class="btn"
+                type="button"
+                disabled>
+
+            작성자 신청
+
+        </button>
+
+    </div>
+
+</section>
 
 
     <!-- ====================================== -->
@@ -350,6 +395,8 @@
 <!-- [API-014] 회원 탈퇴 전용 JavaScript -->
 <script th:src="@{/js/withdraw.js}"></script>
 
+<!-- [API-015] 작성자 신청 전용 JavaScript -->
+<script th:src="@{/js/writer-application.js}"></script>
 </body>
 
 </html>
