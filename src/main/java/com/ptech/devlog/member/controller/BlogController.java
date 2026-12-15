@@ -30,9 +30,7 @@ public class BlogController {
 
     @Operation(summary = "[API-021] 블로그 정보", description = "권한: 전체 · 오류: 404 MEMBER_NOT_FOUND(없는 회원·탈퇴 회원)")
     @GetMapping
-    public ApiResponse<BlogDto.BlogInfoResponse> getBlog(
-            @PathVariable String username) {
-        // TODO [API-021] return ApiResponse.ok(blogService.getBlog(username));
-        return ApiResponse.ok(null);
+    public ApiResponse<BlogDto.BlogInfoResponse> getBlog(@PathVariable String username) {
+    	return ApiResponse.ok(blogService.getBlog(username));
     }
 }
