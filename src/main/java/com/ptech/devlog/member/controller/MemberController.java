@@ -106,9 +106,10 @@ public class MemberController {
                 memberService.applyWriter(loginMemberId, request));
     }
 
-    /** [API-016] 로그인한 작성자의 내 글 관리 목록 조회 */
-    @Operation(summary = "[API-016] 내 글 관리 목록",
-            description = "권한: WRITER · 임시저장·비공개·숨김 포함 · 삭제 제외 · status로 필터")
+    /** [API-016] 로그인한 작성자 및 관리자의 내 글 관리 목록 조회 */
+    @Operation(
+            summary = "[API-016] 내 글 관리 목록",
+            description = "권한: WRITER, ADMIN · 임시저장·비공개·숨김 포함 · 삭제 제외 · status로 필터")
     @GetMapping("/posts")
     public ApiResponse<PageResponse<MemberDto.MyPostItem>> getMyPosts(
             @AuthenticationPrincipal Long loginMemberId,
@@ -116,7 +117,7 @@ public class MemberController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
 
-        // 1. 로그인한 작성자의 게시글 목록 조회
+        // 1. 로그인한 작성자 또는 관리자의 본인 게시글 목록 조회
         // 2. 상태별 필터링 및 페이징 결과를 공통 응답 형식으로 반환
         return ApiResponse.ok(
                 memberService.getMyPosts(

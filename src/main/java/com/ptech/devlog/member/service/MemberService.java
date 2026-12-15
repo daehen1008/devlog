@@ -305,12 +305,13 @@ public class MemberService {
                         new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
 
         // 2. 작성자 권한 확인
-        // WRITER만 조회 가능하며 USER, ADMIN은 조회 불가능
-        if (member.getRole() != MemberRole.WRITER) {
+        // 작성자 및 관리자만 내 글 관리 가능
+        if (member.getRole() != MemberRole.WRITER
+                && member.getRole() != MemberRole.ADMIN) {
 
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
-
+        
         // 3. 페이징 및 최신순 정렬 설정
         Pageable pageable = PageRequest.of(
                 Math.max(page, 1) - 1,

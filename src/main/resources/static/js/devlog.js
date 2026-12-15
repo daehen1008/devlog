@@ -217,50 +217,107 @@
 			''
 		).toUpperCase();
 
-		const isLoggedIn = Boolean(token || username || nickname || role);
+		const isLoggedIn = Boolean(token);
 		return { isLoggedIn, nickname, username, role };
 	}
 
-		function syncHeaderUI() {
-			const info = getCurrentSessionInfo();
+	function syncHeaderUI() {
 
-			// 1. 헤더 닉네임 표시
-			const nickEl = $('#headerNickname');
-			if (nickEl) {
-				if (info.isLoggedIn && info.nickname) {
-					nickEl.textContent = `${info.nickname}님`;
-					nickEl.style.display = '';
-					nickEl.style.flexShrink = '0';
-					nickEl.style.display = '';
-				} else {
-					nickEl.textContent = '';
-					nickEl.style.display = 'none';
-				}
-			}
+	    const info = getCurrentSessionInfo();
 
-			// 2. 로그인 / 새 글 작성 버튼 제어
-			const loginBtn = $('#btnLogin') || $('[data-go="auth"]');
-			const writeBtn = $('#btnWritePost') || $('[data-go="write"]');
+	    // 1. 회원 권한 확인
+	    const isLoggedIn = info.isLoggedIn;
 
-			if (loginBtn) {
-				loginBtn.style.whiteSpace = 'nowrap';
-				loginBtn.style.flexShrink = '0';
-				loginBtn.style.display = info.isLoggedIn ? 'none' : '';
-			}
-			if (writeBtn) {
-				writeBtn.style.whiteSpace = 'nowrap';
-				writeBtn.style.flexShrink = '0';
-				const canWrite =
-					info.isLoggedIn &&
-					(info.role.includes('WRITER') || info.role.includes('ADMIN'));
-				writeBtn.style.display = canWrite ? '' : 'none';
-			}
+	    const role = info.role.replace(/^ROLE_/, '');
 
-			// 3. 내 블로그 경로 동적 반영
-			if (info.username) {
-				ROUTES.blog = `/@${info.username}`;
-			}
-		}
+	    const isWriter =
+	        isLoggedIn && role === 'WRITER';
+
+	    const isAdmin =
+	        isLoggedIn && role === 'ADMIN';
+
+	    // 작성자와 관리자 모두 작성자 기능 사용 가능
+	    const canWrite = isWriter || isAdmin;
+
+	    // 2. 헤더 닉네임 표시
+	    const nickEl = $('#headerNickname');
+
+	    if (nickEl) {
+
+	        if (isLoggedIn && info.nickname) {
+
+	            nickEl.textContent = `${info.nickname}님`;
+	            nickEl.style.display = '';
+	            nickEl.style.flexShrink = '0';
+
+	        } else {
+
+	            nickEl.textContent = '';
+	            nickEl.style.display = 'none';
+	        }
+	    }
+
+	    // 3. 로그인 버튼
+	    const loginBtn = $('#btnLogin');
+
+	    if (loginBtn) {
+
+	        loginBtn.style.whiteSpace = 'nowrap';
+	        loginBtn.style.flexShrink = '0';
+
+	        loginBtn.style.display =
+	            isLoggedIn ? 'none' : '';
+	    }
+
+	    // 4. 새 글 작성 버튼
+	    const writeBtn = $('#btnWritePost');
+
+	    if (writeBtn) {
+
+	        writeBtn.style.whiteSpace = 'nowrap';
+	        writeBtn.style.flexShrink = '0';
+
+	        writeBtn.style.display =
+	            canWrite ? '' : 'none';
+	    }
+
+	    // 5. 사용자 메뉴 표시 제어
+	    const setVisible = (selector, visible) => {
+
+	        const element = $(selector);
+
+	        if (element) {
+	            element.style.display =
+	                visible ? '' : 'none';
+	        }
+	    };
+
+	    // 로그인 회원 공통 메뉴
+	    setVisible('#btnUserMenu', isLoggedIn);
+	    setVisible('#menuMyPage', isLoggedIn);
+	    setVisible('#menuLogout', isLoggedIn);
+
+	    // 작성자 및 관리자 공통 메뉴
+	    setVisible('#menuMyBlog', canWrite);
+	    setVisible('#menuMyPosts', canWrite);
+
+	    // 관리자 전용 메뉴
+	    setVisible('#menuAdmin', isAdmin);
+
+	    // 6. 비로그인 상태에서는 메뉴 닫기
+	    const menu = $('#menu');
+
+	    if (menu && !isLoggedIn) {
+	        menu.classList.remove('open');
+	    }
+
+	    // 7. 내 블로그 경로 동적 반영
+	    if (isLoggedIn && info.username) {
+
+	        ROUTES.blog =
+	            '/@' + encodeURIComponent(info.username);
+	    }
+	}
 
 		syncHeaderUI();
 })();

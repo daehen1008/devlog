@@ -125,10 +125,10 @@ public class SecurityConfig {
                     "/api/posts/*/status"
                 ).hasAnyRole("WRITER", "ADMIN")
 
-             // [API-016] 내 글 관리 목록은 작성자만 접근 가능
+             // [API-016] 내 글 관리 목록은 작성자 및 관리자 접근 가능
                 .requestMatchers(HttpMethod.GET,
                     "/api/members/me/posts"
-                ).hasRole("WRITER")
+                ).hasAnyRole("WRITER", "ADMIN")
 
                 // 6-7. 나머지 API는 로그인한 회원만 접근 가능
                 .requestMatchers("/api/**").authenticated()
