@@ -6,59 +6,62 @@
 			<header th:replace="~{layout/fragments :: header}"></header>
 
 			<main class="wrap narrow">
-				<h1>JPA N+1 문제, fetch join으로 해결하기</h1>
+				<h1></h1>
 				
 				<div class="row sb">
 					<span>
-						<b>백엔드김</b>
-						<span class="mut">· 2026.12.02 · 조회 240</span>
+						<b></b>
+						<span class="mut"></span>
 					</span>
 					<span class="row">
 						<button class="link" data-act="edit-post">수정</button>
-						<button class="link" data-act="toast" data-msg="비공개로 전환했어요">비공개 전환</button>
+						<button class="link" data-act="private-post" data-msg="상태를 전환했어요">비공개 전환</button>
 						<button class="link red" data-act="toast" data-msg="글을 삭제했어요">삭제</button>
+						<button class="link red" data-act="hide-post" style="display:none;">숨김</button>
 					</span>
 				</div>
 
 				<div class="row" style="margin:14px 0">
-					<span class="badge dark">백엔드</span>
-					<button class="chip" data-tag="jpa" data-to="feed">#jpa</button>
-					<button class="chip" data-tag="spring" data-to="feed">#spring</button>
+					<span class="badge dark"></span>
+					<!-- <button class="chip" data-tag="jpa" data-to="feed">#jpa</button>
+					<button class="chip" data-tag="spring" data-to="feed">#spring</button> -->
 				</div>
 
 				<div class="row">
-					<button class="btn sec" data-act="like">좋아요 12</button>
+					<button class="btn sec" data-act="like">좋아요 0</button>
 					<button class="btn sec" data-act="bm">북마크</button>
 				</div>
 
-				<div class="thumb" style="margin:24px 0;border-radius:8px">썸네일</div>
-				<h2>문제 상황</h2>
-				<div class="bar"></div>
+				<div class="thumb" style="margin:24px 0;border-radius:8px"></div>
+				<h2></h2>
+				
+				<!-- <div class="bar"></div>
 				<div class="bar"></div>
 				<div class="bar" style="width:60%"></div>
 				<div class="code">코드 블록 영역</div>
-				<h2>해결 방법</h2>
+				<h2></h2>
 				<div class="bar"></div>
 				<div class="bar"></div>
 				<div class="bar"></div>
-				<div class="bar" style="width:60%"></div>
+				<div class="bar" style="width:60%"></div> -->
 
 				<div class="box row" style="margin:32px 0;background:var(--soft2);border:0;gap:16px;cursor:pointer" data-go="blog">
 					<i class="mini" style="width:60px;height:60px;margin:0"></i>
 					<span>
-						<b>백엔드김</b><br>
-						<span class="mut">Spring과 JPA를 공부하는 백엔드 개발자입니다.</span>
+						<b></b><br>
+						<span class="mut"></span>
 					</span>
 				</div>
 
-				<h3>2개의 댓글</h3>
+				<h3>0개의 댓글</h3>
 					<textarea class="in" id="cmtxt" placeholder="댓글을 작성하세요"></textarea>
 
 				<div class="row" style="justify-content:flex-end;margin-top:8px">
 					<button class="btn" data-act="addcm">댓글 작성</button>
 				</div>
-
-				<div class="cm">
+				
+				<div id="commentList"></div>
+				<!-- <div class="cm">
 					<div class="row sb">
 						<span class="row">
 							<i class="mini" style="width:30px;height:30px"></i>
@@ -90,7 +93,7 @@
 				<div class="cm">
 					<span class="mut">삭제된 댓글입니다.</span>
 					<span class="mut sm">· 2026.12.03 09:10</span>
-				</div>
+				</div>-->
 			</main>
 			
 			<div th:replace="~{layout/fragments :: toast}"></div>

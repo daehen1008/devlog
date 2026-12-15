@@ -113,8 +113,7 @@ public class PostService {
 				postPage.isLast()
 			);
     	}
-    
-    
+
     @Transactional
     public PostDto.DetailResponse getPost(Long postId, Long loginMemberId, String viewerKey) {
         Post post = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
@@ -217,5 +216,31 @@ public class PostService {
         if (loginMemberId == null || !post.isWrittenBy(loginMemberId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
+    }
+    
+    private Member validateAdmin(Long loginMemberId) {
+    	if(loginMemberId == null) {
+    		throw new BusinessException(ErrorCode.FORBIDDEN);
+    	}
+    	Member member = memberRepository.findById(loginMemberId)
+    									.orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
+    	String roleName = member.getRole() != null ? member.getRole().toString().toUpperCase() : "";
+    	if(!roleName.contains("ADMIN")) {
+    		throw new BusinessException(ErrorCode.FORBIDDEN);
+    	}
+    	return member;
+    }
+    
+    @Transactional
+    public PostDto.StatusResponse toggleHidePost(Long loginMemberId, Long postId) {
+    	Member admin = validateAdmin(loginMemberId);
+    	Post post= postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
+    							 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+    	if(post.isHidden()) {
+    		post.unhide();
+    	}else {
+    		post.hide();
+    	}
+    	return PostDto.StatusResponse.from(post);
     }
 }
