@@ -231,6 +231,55 @@ public class MemberService {
         // 4. JPA 변경 감지를 통해 DB에 자동 반영
         // 회원 행과 기존 작성 게시글은 삭제하지 않음
     }
+    
+    /** [API-015] 로그인한 회원의 작성자 신청 */
+    @Transactional
+    public MemberDto.WriterApplyResponse applyWriter(
+            Long memberId,
+            MemberDto.WriterApplyRequest request) {
+
+        // 1. JWT 인증을 통해 전달받은 회원 ID로 회원 조회
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
+
+        // 2. 작성자 신청 권한 확인
+        // USER만 신청 가능하며 WRITER, ADMIN은 신청 불가능
+        if (member.getRole() != MemberRole.USER) {
+
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+
+        // 3. 기존 작성자 신청 상태 확인
+        // 승인 대기 중이거나 이미 승인된 경우 재신청 불가능
+        if (member.getWriterApplyStatus() == WriterApplyStatus.PENDING
+                || member.getWriterApplyStatus() == WriterApplyStatus.APPROVED) {
+
+            throw new BusinessException(ErrorCode.ALREADY_APPLIED);
+        }
+
+        // 4. 신청 사유 유효성 검증
+        String reason = request.reason();
+
+        if (reason == null
+                || reason.isBlank()
+                || reason.length() > 500) {
+
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        // 5. 작성자 신청 처리
+        // NONE 또는 REJECTED 상태에서 신청 가능
+        // 신청 상태, 신청 사유, 신청 시간 기록
+        member.applyWriter(reason.strip());
+
+        // 6. JPA 변경 감지를 통해 DB에 자동 반영
+
+        // 7. 작성자 신청 상태를 응답 DTO로 반환
+        return new MemberDto.WriterApplyResponse(
+                member.getWriterApplyStatus()
+        );
+    }
 
     /** [API-401] 관리자 회원 목록 - keyword(이메일·아이디·닉네임), role, status 조건 검색 */
     public PageResponse<AdminDto.MemberItem> getMembersForAdmin(

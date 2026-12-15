@@ -91,14 +91,19 @@ public class MemberController {
         return ApiResponse.ok();
     }
 
-    @Operation(summary = "[API-015] 작성자 신청", description = "권한: USER · 오류: 409 ALREADY_APPLIED, 403 FORBIDDEN(이미 작성자·관리자)")
+    /** [API-015] 로그인한 회원의 작성자 신청 */
+    @Operation(summary = "[API-015] 작성자 신청",
+            description = "권한: USER · 오류: 409 ALREADY_APPLIED, 403 FORBIDDEN(이미 작성자·관리자)")
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/writer-application")
     public ApiResponse<MemberDto.WriterApplyResponse> applyWriter(
+            @AuthenticationPrincipal Long loginMemberId,
             @Valid @RequestBody MemberDto.WriterApplyRequest request) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-015] return ApiResponse.ok(memberService.applyWriter(loginMemberId, request));
-        return ApiResponse.ok(null);
+
+        // 1. 로그인한 회원의 작성자 신청 처리
+        // 2. 작성자 신청 상태를 공통 응답 형식으로 반환
+        return ApiResponse.ok(
+                memberService.applyWriter(loginMemberId, request));
     }
 
     @Operation(summary = "[API-016] 내 글 관리 목록", description = "권한: WRITER · 임시저장·비공개 포함, status로 필터")
