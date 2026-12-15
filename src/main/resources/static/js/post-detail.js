@@ -240,13 +240,22 @@
 		}
 
 		const authorBox = document.querySelector('main .box.row');
+
 		if (authorBox) {
-			const authorB = authorBox.querySelector('b');
-			const authorMut = authorBox.querySelector('.mut');
-			if (authorB) authorB.textContent = writerName;
-			if (authorMut) {
-				authorMut.textContent = post.writerUsername ? `@${post.writerUsername}` : '';
-			}
+		    const authorB = authorBox.querySelector('b');
+		    const authorMut = authorBox.querySelector('.mut');
+
+		    if (authorB) {
+		        authorB.textContent = writerName;
+		    }
+
+		    if (authorMut) {
+		        // [API-014] 탈퇴한 사용자의 기존 아이디 표시 방지
+		        authorMut.textContent =
+		            writerName !== '탈퇴한 사용자' && post.writerUsername
+		                ? `@${post.writerUsername}`
+		                : '';
+		    }
 		}
 
 		const commentHeading = document.querySelector('main h3');

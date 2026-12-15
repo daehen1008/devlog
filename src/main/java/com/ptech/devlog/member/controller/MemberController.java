@@ -40,59 +40,87 @@ public class MemberController {
 
     private final MemberService memberService;
 
+    /** [API-011] 로그인한 회원의 내 정보 조회 */
     @Operation(summary = "[API-011] 내 정보 조회", description = "권한: 회원")
     @GetMapping
-    public ApiResponse<MemberDto.MyInfoResponse> getMyInfo() {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-011] return ApiResponse.ok(memberService.getMyInfo(loginMemberId));
-        return ApiResponse.ok(null);
+    public ApiResponse<MemberDto.MyInfoResponse> getMyInfo(
+            @AuthenticationPrincipal Long loginMemberId) {
+
+        return ApiResponse.ok(memberService.getMyInfo(loginMemberId));
     }
 
-    @Operation(summary = "[API-012] 내 정보 수정", description = "권한: 회원 · 닉네임, 소개글, 프로필 이미지")
+    /** [API-012] 로그인한 회원의 내 정보 수정 */
+    @Operation(summary = "[API-012] 내 정보 수정",
+            description = "권한: 회원 · 닉네임, 소개글, 프로필 이미지")
     @PatchMapping
     public ApiResponse<MemberDto.MyInfoResponse> updateMyInfo(
+            @AuthenticationPrincipal Long loginMemberId,
             @Valid @RequestBody MemberDto.UpdateRequest request) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-012] return ApiResponse.ok(memberService.updateMyInfo(loginMemberId, request));
-        return ApiResponse.ok(null);
+
+        return ApiResponse.ok(
+                memberService.updateMyInfo(loginMemberId, request));
     }
 
-    @Operation(summary = "[API-013] 비밀번호 변경", description = "권한: 회원 · 현재 비밀번호가 틀리면 400 INVALID_INPUT")
+    /** [API-013] 로그인한 회원의 비밀번호 변경 */
+    @Operation(summary = "[API-013] 비밀번호 변경",
+            description = "권한: 회원 · 현재 비밀번호가 틀리면 400 INVALID_INPUT")
     @PatchMapping("/password")
     public ApiResponse<Void> changePassword(
+            @AuthenticationPrincipal Long loginMemberId,
             @Valid @RequestBody MemberDto.PasswordChangeRequest request) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-013] return ApiResponse.ok(memberService.changePassword(loginMemberId, request));
+
+        // 1. 로그인한 회원의 비밀번호 변경
+        memberService.changePassword(loginMemberId, request);
+
+        // 2. 비밀번호 변경 성공 응답 반환
         return ApiResponse.ok();
     }
 
-    @Operation(summary = "[API-014] 회원 탈퇴", description = "권한: 회원 · 작성한 글은 남고 작성자는 \"탈퇴한 사용자\"로 표시")
+    /** [API-014] 로그인한 회원의 회원 탈퇴 */
+    @Operation(summary = "[API-014] 회원 탈퇴",
+            description = "권한: 회원 · 비밀번호가 틀리면 400 INVALID_INPUT · 작성한 글은 남고 작성자는 \"탈퇴한 사용자\"로 표시")
     @DeleteMapping
     public ApiResponse<Void> withdraw(
+            @AuthenticationPrincipal Long loginMemberId,
             @Valid @RequestBody MemberDto.WithdrawRequest request) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-014] return ApiResponse.ok(memberService.withdraw(loginMemberId, request));
+
+        // 1. 로그인한 회원의 회원 탈퇴 처리
+        memberService.withdraw(loginMemberId, request);
+
+        // 2. 회원 탈퇴 성공 응답 반환
         return ApiResponse.ok();
     }
 
-    @Operation(summary = "[API-015] 작성자 신청", description = "권한: USER · 오류: 409 ALREADY_APPLIED, 403 FORBIDDEN(이미 작성자·관리자)")
+    /** [API-015] 로그인한 회원의 작성자 신청 */
+    @Operation(summary = "[API-015] 작성자 신청",
+            description = "권한: USER · 오류: 409 ALREADY_APPLIED, 403 FORBIDDEN(이미 작성자·관리자)")
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/writer-application")
     public ApiResponse<MemberDto.WriterApplyResponse> applyWriter(
+            @AuthenticationPrincipal Long loginMemberId,
             @Valid @RequestBody MemberDto.WriterApplyRequest request) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-015] return ApiResponse.ok(memberService.applyWriter(loginMemberId, request));
-        return ApiResponse.ok(null);
+
+        // 1. 로그인한 회원의 작성자 신청 처리
+        // 2. 작성자 신청 상태를 공통 응답 형식으로 반환
+        return ApiResponse.ok(
+                memberService.applyWriter(loginMemberId, request));
     }
 
-    @Operation(summary = "[API-016] 내 글 관리 목록", description = "권한: WRITER · 임시저장·비공개 포함, status로 필터")
+    /** [API-016] 로그인한 작성자 및 관리자의 내 글 관리 목록 조회 */
+    @Operation(
+            summary = "[API-016] 내 글 관리 목록",
+            description = "권한: WRITER, ADMIN · 임시저장·비공개·숨김 포함 · 삭제 제외 · status로 필터")
     @GetMapping("/posts")
     public ApiResponse<PageResponse<MemberDto.MyPostItem>> getMyPosts(
+            @AuthenticationPrincipal Long loginMemberId,
             @RequestParam(required = false) PostStatus status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-016] return ApiResponse.ok(memberService.getMyPosts(loginMemberId, status, page, size));
-        return ApiResponse.ok(null);
+
+        // 1. 로그인한 작성자 또는 관리자의 본인 게시글 목록 조회
+        // 2. 상태별 필터링 및 페이징 결과를 공통 응답 형식으로 반환
+        return ApiResponse.ok(
+                memberService.getMyPosts(
+                        loginMemberId, status, page, size));
     }
 }

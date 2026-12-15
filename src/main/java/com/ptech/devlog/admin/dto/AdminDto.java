@@ -10,6 +10,8 @@ import com.ptech.devlog.member.entity.WriterApplyStatus;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /** 관리자 API DTO (API-401 ~ 405, 411, 412) */
 public class AdminDto {
 
@@ -17,6 +19,7 @@ public class AdminDto {
     }
 
     /** [API-401] 관리자 회원 목록 항목 */
+    @Schema(name = "AdminMemberItem", description = "[API-401] 관리자 회원 목록 항목")
     public record MemberItem(
             Long memberId,
             String email,
@@ -43,12 +46,14 @@ public class AdminDto {
     }
 
     /** [API-403] 회원 정지·해제 요청 (ACTIVE / SUSPENDED) */
+    @Schema(name = "AdminMemberStatusChangeRequest", description = "[API-403] 회원 정지·해제 요청")
     public record MemberStatusChangeRequest(
             @NotNull(message = "상태는 필수입니다.") MemberStatus status,
             @Size(max = 200, message = "사유는 200자 이하입니다.") String reason) {
     }
 
     /** [API-404] 작성자 신청 목록 항목 */
+    @Schema(name = "AdminWriterApplicationItem", description = "[API-404] 작성자 신청 목록 항목")
     public record WriterApplicationItem(
             Long memberId,
             String username,
@@ -68,6 +73,7 @@ public class AdminDto {
     }
 
     /** [API-405] 작성자 신청 처리 요청: APPROVED(승인) 또는 REJECTED(반려) */
+    @Schema(name = "AdminWriterApplicationProcessRequest", description = "[API-405] 작성자 신청 처리 요청 (APPROVED / REJECTED)")
     public record WriterApplicationProcessRequest(
             @NotNull(message = "처리 상태는 필수입니다.")
             WriterApplyStatus status
@@ -75,6 +81,7 @@ public class AdminDto {
     }
 
     /** [API-405] 작성자 신청 처리 응답 */
+    @Schema(name = "AdminWriterApplicationProcessResponse", description = "[API-405] 작성자 신청 처리 응답")
     public record WriterApplicationProcessResponse(
             Long memberId,
             WriterApplyStatus writerApplyStatus,
@@ -86,6 +93,7 @@ public class AdminDto {
     }
 
     /** [API-411, 412] 글·댓글 숨김·해제 요청 */
+    @Schema(name = "AdminHiddenRequest", description = "[API-411, 412] 글·댓글 숨김·해제 요청")
     public record HiddenRequest(@NotNull(message = "숨김 여부는 필수입니다.") Boolean hidden) {
     }
 }
