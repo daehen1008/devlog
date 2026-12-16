@@ -24,27 +24,6 @@ const EMPTY_TEXT = {
 let currentStatus = 'PENDING';
 let currentPage   = 1;
 
-/** 공통 API 호출: 성공하면 data 반환, 실패하면 서버 메시지로 에러 */
-async function api(url, options = {}) {
-  const res = await fetch(url, {
-    ...options,
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-  });
-  const body = await res.json();
-  if (!body.success) throw new Error(body.message);
-  return body.data;
-}
-
-/** 사용자 입력값을 innerHTML에 넣기 전에 태그 무력화 (XSS 방지) */
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
-
 /** "2026-12-03T12:02:00" → "2026.12.03" */
 function formatDate(dt) {
   return dt ? String(dt).slice(0, 10).replaceAll('-', '.') : '-';
