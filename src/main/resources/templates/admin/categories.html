@@ -20,7 +20,7 @@
 			<span>slug (URL)</span>
 			<input class="in" id="categorySlug" placeholder="예: security" required>
 		</label>
-		<button id="createCategory" class="btn">카테고리 추가</button>
+		<button type="button" id="createCategory" class="btn">카테고리 추가</button>
 	</form>
     <div class="tbl">
       <table>
@@ -42,6 +42,7 @@
 </div>
 <div th:replace="~{layout/fragments :: toast}"></div>
 <script th:src="@{/js/devlog.js}"></script>
+<script th:src="@{/js/admin-common.js}"></script>
 <script th:src="@{/js/admin-categories.js}"></script>
 </body>
 </html>
