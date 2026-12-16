@@ -14,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.ptech.devlog.post.entity.Post;
 import com.ptech.devlog.post.entity.PostStatus;
+import com.ptech.devlog.tag.entity.Tag;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
 	
@@ -31,6 +32,10 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	        AND (:categorySlug IS NULL OR c.slug = :categorySlug)
 	        AND (:username IS NULL OR w.username = :username)
 	        AND (:fromDate IS NULL OR p.publishedAt >= :fromDate)
+	        AND (:tagName IS NULL OR EXISTS (
+				SELECT 1 FROM PostTag pt
+				JOIN pt.tag t
+				WHERE pt.post = p AND LOWER(t.name) = :tagName))
 	        AND (
 	        :keyword IS NULL OR
 	        LOWER(p.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR
@@ -46,6 +51,10 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	        AND (:categorySlug IS NULL OR c.slug = :categorySlug)
 	        AND (:username IS NULL OR w.username = :username)
 	        AND (:fromDate IS NULL OR p.publishedAt >= :fromDate)
+	        AND (:tagName IS NULL OR EXISTS (
+	        	SELECT 1 FROM PostTag pt
+	        	JOIN pt.tag t
+	        	WHERE pt.post = p AND LOWER(t.name) = : tagName))
 	        AND (
 	        :keyword IS NULL OR
 	        LOWER(p.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR
@@ -60,6 +69,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
         @Param("categorySlug") String categorySlug,
         @Param("username") String username,
         @Param("fromDate") LocalDateTime fromDate,
+        @Param("tagName") String tagName,
         @Param("keyword") String keyword,
         Pageable pageable
     );

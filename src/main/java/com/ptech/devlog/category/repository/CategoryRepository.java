@@ -24,6 +24,9 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
             """)
 	List<CategoryDto.AdminCategoryItem> findAllWithPostCount();
 	
+	/** [API-301] 카테고리 전체 목록(일반 사용자,SortOrder 내림차순) */
+	List<Category> findAllByUseYnOrderBySortOrderAsc(String useYn);
+		
 	/** [API-406] 카테고리명 중복 확인 */
 	boolean existsByName(String name);
 
