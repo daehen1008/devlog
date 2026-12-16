@@ -101,4 +101,22 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	void incrementViewCnt(@Param("postId") Long postId);
 	
 	List<Post> findAllByWriterIdAndStatusNotAndHiddenYnNot(Long writerId, PostStatus status, String hiddenYn);
+
+	@Modifying
+	@Query("UPDATE Post p "
+			+ "SET p.likeCnt = p.likeCnt + 1 "
+			+ "WHERE p.id = :postId")
+	int increaseLikeCount(@Param("postId") Long postId);
+
+	@Query("SELECT p.likeCnt "
+			+ "FROM Post p "
+			+ "WHERE p.id = :postId")
+	int findLikeCountById(@Param("postId") Long postId);
+
+	@Modifying
+	@Query("UPDATE Post p "
+			+ "SET p.likeCnt = p.likeCnt - 1 "
+			+ "WHERE p.id = :postId "
+			+ "AND p.likeCnt > 0")
+	int decreaseLikeCount(@Param("postId") Long postId);
 }
