@@ -1,5 +1,6 @@
 /* ========================================
    게시글 상세 - 더보기 관리 메뉴
+   라이트 모드 및 다크 모드 지원
    ======================================== */
 
 .post-action-menu {
@@ -8,6 +9,7 @@
     flex-shrink: 0;
 }
 
+/* 메뉴 숨김 처리 */
 .post-action-menu[hidden],
 .post-action-list[hidden],
 .post-action-item[hidden],
@@ -40,9 +42,10 @@
     transition: background-color 0.15s ease;
 }
 
+/* 더보기 버튼 마우스 오버 및 활성화 */
 .post-more-button:hover,
 .post-more-button[aria-expanded="true"] {
-    background: var(--soft2, #f3f4f6);
+    background: var(--soft);
 }
 
 /* 더보기 메뉴 영역 */
@@ -56,12 +59,12 @@
 
     padding: 6px;
 
-    background: #ffffff;
+    background: var(--bg);
 
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--line);
     border-radius: 10px;
 
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.10);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
 
     z-index: 100;
 }
@@ -78,7 +81,7 @@
     border-radius: 6px;
 
     background: transparent;
-    color: var(--ink, #222222);
+    color: var(--ink);
 
     font-family: inherit;
     font-size: 14px;
@@ -92,33 +95,36 @@
     transition: background-color 0.15s ease;
 }
 
+/* 일반 메뉴 마우스 오버 */
 .post-action-item:hover {
-    background: #f3f4f6;
+    background: var(--soft);
 }
 
 /* 삭제 버튼 */
 .post-action-delete {
-    color: #dc2626;
+    color: var(--red);
 }
 
+/* 삭제 버튼 마우스 오버 */
 .post-action-delete:hover {
-    background: #fef2f2;
+    background: var(--redbg);
 }
 
 /* 관리자 숨김 및 숨김 해제 버튼 */
 .post-action-admin {
-    color: #d97706;
+    color: light-dark(#b45309, #fbbf24);
 }
 
+/* 관리자 버튼 마우스 오버 */
 .post-action-admin:hover {
-    background: #fffbeb;
+    background: light-dark(#fffbeb, #392b12);
 }
 
 /* 관리자 메뉴 구분선 */
 .post-action-divider {
     height: 1px;
     margin: 5px 4px;
-    background: #e5e7eb;
+    background: var(--line);
 }
 
 /* API 요청 처리 중 */
@@ -131,6 +137,6 @@
 /* 키보드 접근성 */
 .post-action-item:focus-visible,
 .post-more-button:focus-visible {
-    outline: 2px solid #64748b;
+    outline: 2px solid var(--mut);
     outline-offset: 2px;
 }
