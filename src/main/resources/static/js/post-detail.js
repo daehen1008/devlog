@@ -69,7 +69,7 @@
 			const tags = Array.isArray(post?.tags) ? post.tags : [];
 			tagListEl.innerHTML = tags.map((tag) => {
 				const clean = String(tag).replace(/^#+/, "");
-				return `<button type="button" class="chip" data-tag="${esc(clean)}" data-to="feed">#${esc(clean)}</button>`;
+				return `<button type="button" class="chip" data-tag="${esc(clean)}">#${esc(clean)}</button>`;
 			}).join("");
 		}
 	}
@@ -324,6 +324,21 @@
 	}
 
 	function bindActionEvents() {
+		
+		// 태그 클릭 -> 필터링된 메인 목록 이동
+		const tagListEl = document.getElementById('postTagList');
+		if(tagListEl){
+			tagListEl.addEventListener('click', (e) => {
+				const tagBtn = e.target.closest('[data-tag]');
+				if(!tagBtn || !tagListEl.contains(tagBtn)) return;
+				
+				const tag = tagBtn.dataset.tag?.trim();
+				if(!tag) return;
+				
+				location.href = `/?tag=${encodeURIComponent(tag)}`;
+			});
+		}
+		
 		// 작성자 본인: 비공개 <-> 공개 전환
 		const privateBtn = findPrivateButton();
 		if (privateBtn) {
