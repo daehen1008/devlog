@@ -5,6 +5,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ptech.devlog.bookmark.entity.Bookmark;
+import com.ptech.devlog.bookmark.repository.BookmarkRepository;
 import com.ptech.devlog.global.exception.BusinessException;
 import com.ptech.devlog.global.exception.ErrorCode;
 import com.ptech.devlog.like.entity.PostLike;
@@ -33,6 +35,7 @@ public class ReactionService {
     private final PostLikeRepository postLikeRepository;
     private final PostRepository postRepository;
     private final MemberRepository memberRepository;
+    private final BookmarkRepository bookmarkRepository;
 
     @Transactional
     public ReactionDto.LikeResponse like(Long loginMemberId, Long postId){
@@ -103,5 +106,63 @@ public class ReactionService {
         int likeCount = postRepository.findLikeCountById(postId);
 
         return new ReactionDto.LikeResponse(false, likeCount);
+    }
+
+    @Transactional
+    public ReactionDto.BookmarkResponse bookmark(Long loginMemberId, Long postId) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+
+        if (post.getStatus() != PostStatus.PUBLISHED || post.isHidden()) {
+            throw new BusinessException(ErrorCode.POST_NOT_FOUND);
+        }
+
+        boolean alreadyBookmark = bookmarkRepository.existsByPost_IdAndMember_Id(postId, loginMemberId);
+        if (alreadyBookmark) {
+            throw new BusinessException(ErrorCode.ALREADY_BOOKMARKED);
+        }
+
+        Member member = memberRepository.findById(loginMemberId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
+
+        Bookmark bookmark = new Bookmark(post, member);
+
+        try {
+            bookmarkRepository.saveAndFlush(bookmark);
+        } catch (DataIntegrityViolationException e) {
+            if (isDuplicateBookmark(e)) {
+                throw new BusinessException(ErrorCode.ALREADY_BOOKMARKED);
+            }
+            throw e;
+        }
+
+        return new ReactionDto.BookmarkResponse(true);
+    }
+
+    private boolean isDuplicateBookmark(DataIntegrityViolationException e) {
+        Throwable cause = e;
+
+        while (cause != null) {
+            if (cause instanceof ConstraintViolationException violation) {
+                String name = violation.getConstraintName();
+
+                return name != null
+                    && (name.equals("uk_bookmark")
+                        || name.endsWith(".uk_bookmark"));
+            }
+            cause = cause.getCause();
+        }
+
+        return false;
+    }
+
+    @Transactional
+    public ReactionDto.BookmarkResponse unbookmark(Long loginMemberId, Long postId) {
+        Bookmark bookmark = bookmarkRepository.findByPost_IdAndMember_Id(postId, loginMemberId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.BOOKMARK_NOT_FOUND));
+
+        bookmarkRepository.delete(bookmark);
+
+        return new ReactionDto.BookmarkResponse(false);
     }
 }

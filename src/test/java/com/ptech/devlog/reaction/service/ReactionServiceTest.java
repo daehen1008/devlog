@@ -20,7 +20,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.fasterxml.jackson.databind.ser.AnyGetterWriter;
+import com.ptech.devlog.bookmark.entity.Bookmark;
+import com.ptech.devlog.bookmark.repository.BookmarkRepository;
 import com.ptech.devlog.global.exception.BusinessException;
 import com.ptech.devlog.global.exception.ErrorCode;
 import com.ptech.devlog.like.entity.PostLike;
@@ -40,6 +41,8 @@ class ReactionServiceTest {
     private PostRepository postRepository;
     @Mock
     private MemberRepository memberRepository;
+    @Mock
+    private BookmarkRepository bookmarkRepository;
 
     @InjectMocks
     private ReactionService reactionService;
@@ -205,5 +208,134 @@ class ReactionServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.POST_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("[API-109] 북마크하면 bookmarked true를 반환한다")
+    void bookmark_success_returnsBookmarkResponse() {
+        // given
+        Long loginMemberId = 31L;
+        Long postId = 1L;
+
+        Post post = mock(Post.class);
+
+        given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(false);
+
+        given(bookmarkRepository.existsByPost_IdAndMember_Id(postId, loginMemberId)).willReturn(false);
+
+        Member member = mock(Member.class);
+
+        given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(member));
+
+        // when
+        ReactionDto.BookmarkResponse result = reactionService.bookmark(loginMemberId, postId);
+
+        // then
+        assertThat(result.bookmarked()).isTrue();
+    }
+
+    @Test
+    @DisplayName("[API-109] 이미 북마크한 글이면 409 ALREADY_BOOKMARKED 예외가 발생한다")
+    void bookmark_alreadyBookmarked_throwsException() {
+        // given
+        Long loginMemberId = 31L;
+        Long postId = 1L;
+
+        Post post = mock(Post.class);
+
+        given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(false);
+
+        given(bookmarkRepository.existsByPost_IdAndMember_Id(postId, loginMemberId)).willReturn(true);
+
+        // when & then
+        assertThatThrownBy(() -> reactionService.bookmark(loginMemberId, postId))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.ALREADY_BOOKMARKED);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "DRAFT, false",
+        "PRIVATE, false",
+        "DELETED, false",
+        "PUBLISHED, true"
+    })
+    @DisplayName("[API-109] 발행 글이 아니면(DRAFT·PRIVATE·삭제·숨김) 404 POST_NOT_FOUND 예외가 발생한다")
+    void bookmark_unavailablePost(PostStatus status, boolean hidden) {
+        // given
+        Long loginMemberId = 31L;
+        Long postId = 1L;
+
+        Post post = mock(Post.class);
+
+        given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(status);
+
+        if (status == PostStatus.PUBLISHED) {
+            given(post.isHidden()).willReturn(hidden);
+        }
+
+        // when & then
+        assertThatThrownBy(() -> reactionService.bookmark(loginMemberId, postId))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.POST_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("[API-109] 존재하지 않는 글이면 404 POST_NOT_FOUND 예외가 발생한다")
+    void bookmark_postNotFound_throwsException() {
+        // given
+        Long loginMemberId = 31L;
+        Long postId = 1L;
+
+        given(postRepository.findById(postId)).willReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> reactionService.bookmark(loginMemberId, postId))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.POST_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("[API-110] 북마크를 취소하면 bookmarked false를 반환한다")
+    void unbookmark_success_returnsBookmarkResponse() {
+        // given
+        Long loginMemberId = 31L;
+        Long postId = 1L;
+
+        Bookmark bookmark = mock(Bookmark.class);
+
+        given(bookmarkRepository.findByPost_IdAndMember_Id(postId, loginMemberId)).willReturn(Optional.of(bookmark));
+
+        // when
+        ReactionDto.BookmarkResponse result = reactionService.unbookmark(loginMemberId, postId);
+
+        // then
+        assertThat(result.bookmarked()).isFalse();
+
+        then(bookmarkRepository).should().delete(bookmark);
+    }
+
+    @Test
+    @DisplayName("[API-110] 북마크하지 않은 글을 취소하면 404 BOOKMARK_NOT_FOUND 예외가 발생한다")
+    void unbookmark_likeNotFound_throwsException() {
+        // given
+        Long loginMemberId = 31L;
+        Long postId = 1L;
+
+        given(bookmarkRepository.findByPost_IdAndMember_Id(postId, loginMemberId)).willReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> reactionService.unbookmark(loginMemberId, postId))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.BOOKMARK_NOT_FOUND);
     }
 }

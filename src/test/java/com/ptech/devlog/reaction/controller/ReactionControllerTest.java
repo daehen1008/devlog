@@ -58,4 +58,16 @@ class ReactionControllerTest {
         verifyNoInteractions(reactionService);
     }
 
+    @ParameterizedTest(name = "{0} /api/posts/1/bookmarks")
+    @ValueSource(strings = {"POST", "DELETE"})
+    @DisplayName("[API-109·110] 로그인하지 않으면 401 UNAUTHORIZED")
+    void bookmarks_withoutLogin_returnsUnauthorized(String method) throws Exception {
+        mockMvc.perform(request(HttpMethod.valueOf(method),
+                "/api/posts/{postId}/bookmarks", 1L))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verifyNoInteractions(reactionService);
+    }
 }
