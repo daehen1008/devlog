@@ -22,6 +22,7 @@
 
 package com.ptech.devlog.post.service;
 
+import com.ptech.devlog.admin.dto.AdminDto;
 import com.ptech.devlog.category.entity.Category;
 import com.ptech.devlog.category.repository.CategoryRepository;
 import com.ptech.devlog.global.exception.BusinessException;
@@ -339,6 +340,31 @@ public class PostService {
     	return PostDto.StatusResponse.from(post);
     }
     
+    /** [API-416] 관리자 글 목록 - 작성일 최신순, 삭제된 글 제외, 숨김 글 포함 */
+    public PageResponse<AdminDto.ContentsPostItem> getPostsForAdmin(String keyword, int page, int size) {
+        String kw = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 1) - 1,                    // 화면은 1부터, JPA는 0부터
+                Math.min(Math.max(size, 1), 50),          // 최대 50개
+                Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+
+        Page<Post> result = postRepository.searchForAdmin(PostStatus.DELETED, kw, pageable);
+        return PageResponse.from(result.map(AdminDto.ContentsPostItem::from));
+    }
+
+    /** [API-411] 관리자 글 숨김·해제 (권한은 SecurityConfig의 /api/admin/** 에서 확인) */
+    @Transactional
+    public void changeHidden(Long postId, boolean hidden) {
+        Post post = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
+                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+
+        if (hidden) {
+            post.hide();
+        } else {
+            post.unhide();
+        }
+    }
+
     private static final int MAX_SUMMARY_LENGTH = 100;
     
     // ResolveSummary

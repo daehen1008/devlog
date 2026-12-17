@@ -106,6 +106,37 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	    Pageable pageable
 	);
 	
+	/**
+	 * [API-416] 관리자 글 목록 조회
+	 *
+	 * - 삭제된 글 제외, 숨김 글 포함
+	 * - keyword가 null이면 전체, 있으면 제목 또는 본문 검색
+	 * - 작성자는 fetch join으로 같이 조회 (N+1 방지)
+	 * - content는 LONGTEXT라 LOWER를 쓰지 않음 (DB 콜레이션이 대소문자를 구분하지 않음)
+	 */
+	@Query(
+	    value = """
+	        SELECT p FROM Post p
+	        JOIN FETCH p.writer
+	        WHERE p.status <> :deletedStatus
+	        AND (:keyword IS NULL
+	             OR p.title LIKE CONCAT('%', :keyword, '%')
+	             OR p.content LIKE CONCAT('%', :keyword, '%'))
+	        """,
+	    countQuery = """
+	        SELECT COUNT(p) FROM Post p
+	        WHERE p.status <> :deletedStatus
+	        AND (:keyword IS NULL
+	             OR p.title LIKE CONCAT('%', :keyword, '%')
+	             OR p.content LIKE CONCAT('%', :keyword, '%'))
+	        """
+	)
+	Page<Post> searchForAdmin(
+	    @Param("deletedStatus") PostStatus deletedStatus,
+	    @Param("keyword") String keyword,
+	    Pageable pageable
+	);
+
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
 	@Query("update Post p set p.viewCnt = p.viewCnt + 1 where p.id = :postId")
 	void incrementViewCnt(@Param("postId") Long postId);
