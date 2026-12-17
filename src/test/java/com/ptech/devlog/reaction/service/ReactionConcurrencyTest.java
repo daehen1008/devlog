@@ -95,6 +95,15 @@ class ReactionConcurrencyTest {
                 .setParameter("memberId", loginMemberId)
                 .executeUpdate();
 
+            em.createQuery("""
+                    delete from Bookmark b
+                    where b.post.id = :postId
+                    and b.member.id = :memberId
+                    """)
+                .setParameter("postId", postId)
+                .setParameter("memberId", loginMemberId)
+                .executeUpdate();
+
             em.createQuery("delete from Post p where p.id = :id")
                 .setParameter("id", postId)
                 .executeUpdate();
@@ -161,5 +170,56 @@ class ReactionConcurrencyTest {
         assertThat(savedLikes).isEqualTo(1L);
 
         assertThat(post.getLikeCnt()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("[API-109] 같은 회원이 동시에 두 번 요청해도 북마크는 1건만 저장되고 다른 하나는 409 ALREADY_BOOKMARKED")
+    void bookmark_sameMemberConcurrently_savesOnlyOnce() throws Exception {
+        CountDownLatch readyLatch = new CountDownLatch(2);
+        CountDownLatch startLatch = new CountDownLatch(1);
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            Callable<String> task = () -> {
+                readyLatch.countDown();
+
+                assertThat(startLatch.await(5, TimeUnit.SECONDS)).isTrue();
+
+                try {
+                    var result = reactionService.bookmark(loginMemberId, postId);
+
+                    assertThat(result.bookmarked()).isTrue();
+
+                    return "SUCCESS";
+                } catch (BusinessException e) {
+                    assertThat(e.getErrorCode()
+                                .getStatus()
+                                .value())
+                                .isEqualTo(409);
+
+                    return e.getErrorCode().name();
+                }
+            };
+
+            var a = executor.submit(task);
+            var b = executor.submit(task);
+
+            assertThat(readyLatch.await(5, TimeUnit.SECONDS)).isTrue();
+
+            System.out.println("메인 스레드 출발 신호");
+
+            startLatch.countDown();
+
+            var results = List.of(a.get(), b.get());
+
+            assertThat(results).containsExactlyInAnyOrder("SUCCESS", "ALREADY_BOOKMARKED");
+        }
+
+        long savedBookmarks = em.createQuery(
+                "select count(b) from Bookmark b where b.post.id = :postId and b.member.id = :memberId", Long.class)
+                .setParameter("postId", postId)
+                .setParameter("memberId", loginMemberId)
+                .getSingleResult();
+
+        assertThat(savedBookmarks).isEqualTo(1L);
     }
 }

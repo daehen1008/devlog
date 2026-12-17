@@ -19,8 +19,6 @@ import lombok.RequiredArgsConstructor;
 /**
  * 좋아요·북마크 API: 좋아요·북마크 (API-107 ~ 110)
  * 응답은 모두 ApiResponse(success, code, message, data) 형식
- *
- * 구현 방법: 각 메서드의 TODO 줄처럼 서비스 메서드를 만들고 호출 결과를 ApiResponse.ok(...)에 담는다.
  */
 @Tag(name = "좋아요·북마크", description = "좋아요·북마크 (API-107 ~ 110)")
 @RestController
@@ -49,18 +47,16 @@ public class ReactionController {
     @Operation(summary = "[API-109] 북마크", description = "권한: 회원 · 오류: 409 ALREADY_BOOKMARKED")
     @PostMapping("/bookmarks")
     public ApiResponse<ReactionDto.BookmarkResponse> bookmark(
+            @AuthenticationPrincipal Long loginMemberId,
             @PathVariable Long postId) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-109] return ApiResponse.ok(reactionService.bookmark(loginMemberId, postId));
-        return ApiResponse.ok(null);
+        return ApiResponse.ok(reactionService.bookmark(loginMemberId, postId));
     }
 
     @Operation(summary = "[API-110] 북마크 취소", description = "권한: 회원 · 오류: 404 BOOKMARK_NOT_FOUND")
     @DeleteMapping("/bookmarks")
     public ApiResponse<ReactionDto.BookmarkResponse> unbookmark(
+            @AuthenticationPrincipal Long loginMemberId,
             @PathVariable Long postId) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-110] return ApiResponse.ok(reactionService.unbookmark(loginMemberId, postId));
-        return ApiResponse.ok(null);
+        return ApiResponse.ok(reactionService.unbookmark(loginMemberId, postId));
     }
 }
