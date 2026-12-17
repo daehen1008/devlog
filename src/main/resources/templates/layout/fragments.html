@@ -13,10 +13,16 @@
 			<meta name="viewport" content="width=device-width,initial-scale=1">
 			<title th:text="|${title} - DevLog|">DevLog</title>
 			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+			<!-- 공통 CSS -->
 			<link rel="stylesheet" th:href="@{/css/devlog.css}">
 			
+			<!-- 게시글 상세 전용 CSS -->
+			<link rel="stylesheet"
+			      th:if="${title == '글 상세'}"
+			      th:href="@{/css/post-detail.css}">
+			
 			<!-- 로그아웃 기능 -->
-			<script th:src="@{/js/logout.js}" defer></script>
+<script th:src="@{/js/logout.js}" defer></script>
 			
 		</head>
 		
