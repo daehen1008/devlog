@@ -119,6 +119,8 @@
 package com.ptech.devlog.post.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
+
 import com.ptech.devlog.post.entity.Post;
 import com.ptech.devlog.post.entity.PostStatus;
 
@@ -129,6 +131,7 @@ import jakarta.validation.constraints.Size;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 public class PostDto {
+	private PostDto() { }
 	
 	@Schema(name = "PostFeedItem", description = "[API-101] 피드 목록 항목")
 	public record FeedItem(
@@ -180,14 +183,16 @@ public class PostDto {
 		String writerUsername,
 		String writerNickname,
 		Long categoryId,
+		List<String>tags,
 		Integer viewCnt,
 		Integer likeCnt,
 		Integer commentCnt,
 		LocalDateTime publishedAt,
 		LocalDateTime createdAt,
-		LocalDateTime updatedAt
-	){
-		public static DetailResponse from(Post post) {
+		LocalDateTime updatedAt){
+		
+		public static DetailResponse from(Post post, List<String> tags) {
+			List<String> safeTags = tags == null ? List.of() : List.copyOf(tags);
 			return new DetailResponse(
 				post.getId(),
 				post.getTitle(),
@@ -204,14 +209,16 @@ public class PostDto {
 					        : post.getWriter().getNickname())
 					    : null,
 				post.getCategory() != null ? post.getCategory().getId() : null,
+				safeTags,
 				post.getViewCnt(),
 				post.getLikeCnt(),
 				post.getCommentCnt(),
 				post.getPublishedAt(),
 				post.getCreatedAt(),
-				post.getUpdatedAt()
-			);
-			
+				post.getUpdatedAt());
+		}
+		public static DetailResponse from(Post post) {
+			return from(post, List.of());
 		}
 	}
 	
@@ -222,15 +229,17 @@ public class PostDto {
 		String content,
 		@Size(max = 150) String summary,
 		@Size(max = 500) String thumbnailUrl,
-		@NotNull PostStatus status
-	) { }
+		@Size(max = 10) List<@Size(max = 20) String> tags,
+		@NotNull PostStatus status) {
+		
+	}
 	
 	@Schema(name = "PostCreateResponse", description = "[API-103] 글 작성 응답")
 	public record CreateResponse(
 		Long id,
 		PostStatus status,
-		LocalDateTime publishedAt
-	){
+		LocalDateTime publishedAt){
+
 		public static CreateResponse from(Post post) {
 			return new CreateResponse(post.getId(),post.getStatus(),post.getPublishedAt());
 		}
@@ -242,18 +251,22 @@ public class PostDto {
 			@NotBlank @Size(max = 100) String title,
 			String content,
 			@Size(max = 150) String summary,
-			@Size(max = 500) String thumbnailUrl
-	){ }
+			@Size(max = 500) String thumbnailUrl,
+			@Size(max = 10) List<@Size(max = 20) String> tags){
+		
+	}
 	
 	@Schema(name = "PostIdResponse", description = "[API-104] 글 수정 응답")
 	public record IdResponse(
-		Long id
-	) {}
+		Long id) {
+		
+	}
 	
 	@Schema(name = "PostStatusChangeRequest", description = "[API-105] 글 상태 변경 요청")
 	public record StatusChangeRequest(
-		@NotNull PostStatus status
-	) {}
+		@NotNull PostStatus status) {
+		
+	}
 	
 	@Schema(name = "PostStatusResponse", description = "[API-105] 글 상태 변경 응답")
 	public record StatusResponse(

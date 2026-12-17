@@ -45,7 +45,35 @@
 		}
 		return headers;
 	}
-
+	
+	function renderCategoryAndTags(post, categoryNameMap = new Map()){
+		const badgeEl = document.getElementById("postCategoryBadge");
+		const tagListEl = document.getElementById("postTagList");
+		
+		const categoryName = 
+			post?.categoryName ??
+			post?.category?.name ??
+			(post?.categoryId != null ? categoryNameMap.get(String(post.categoryId)) : null);
+		
+		if(badgeEl) {
+			if(categoryName) {
+				badgeEl.textContent = categoryName;
+				badgeEl.style.display = "";
+			}else{
+				badgeEl.textContent = "";
+				badgeEl.style.display = "none";
+			}
+		}
+		
+		if(tagListEl){
+			const tags = Array.isArray(post?.tags) ? post.tags : [];
+			tagListEl.innerHTML = tags.map((tag) => {
+				const clean = String(tag).replace(/^#+/, "");
+				return `<button type="button" class="chip" data-tag="${esc(clean)}" data-to="feed">#${esc(clean)}</button>`;
+			}).join("");
+		}
+	}
+	
 	// 유저 정보
 	function getCurrentUserFromStorage() {
 		const rawUser =
@@ -182,6 +210,39 @@
 		}
 	}
 
+	function esc(value){
+		return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+			'&': '&amp;',
+			'<': '&lt;',
+			'>': '&gt;',
+			'"': '&quot;',
+			"'": '&#39;'
+		}[ch]));
+	}
+	
+	async function loadCategoryNameMap(){
+		const map = new Map();
+		try{
+			const res = await fetch('/api/categories',{
+				method:'GET',
+				headers : getAuthHeaders(false),
+				credentials: 'include'
+			});
+			const result = await res.json().catch(() => null);
+			const list = Array.isArray(result?.data) ? result.data : [];
+			list.forEach((cat) => {
+				const id = cat?.categoryId ?? cat?.id;
+				const name = cat?.name ?? cat?.categoryName;
+				if(id != null && name){
+					map.set(String(id), String(name));
+				}
+			});
+		}catch(err){
+			console.warn('카테고리 이름 조회 실패:',err);
+		}
+		return map;
+	}
+	
 	function renderDetail(post, postId) {
 		currentPost = post;
 
@@ -438,6 +499,8 @@
 				return;
 			}
 			renderDetail(result.data, postId);
+			const categoryMap = await loadCategoryNameMap();
+			renderCategoryAndTags(result.data, categoryMap);
 		} catch (e) {
 			showToast('상세 조회 중 오류가 발생했습니다.');
 		}

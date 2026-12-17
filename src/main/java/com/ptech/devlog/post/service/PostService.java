@@ -33,8 +33,12 @@ import com.ptech.devlog.post.dto.PostDto;
 import com.ptech.devlog.post.entity.Post;
 import com.ptech.devlog.post.entity.PostStatus;
 import com.ptech.devlog.post.entity.PostView;
+import com.ptech.devlog.tag.entity.PostTag;
+import com.ptech.devlog.tag.entity.Tag;
 import com.ptech.devlog.post.Repository.PostRepository;
 import com.ptech.devlog.post.Repository.PostViewRepository;
+import com.ptech.devlog.tag.repository.PostTagRepository;
+import com.ptech.devlog.tag.repository.TagRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -58,7 +62,10 @@ public class PostService {
     private final PostViewRepository postViewRepository;
     private final MemberRepository memberRepository;
     private final CategoryRepository categoryRepository;
+    private final PostTagRepository postTagRepository;
+    private final TagRepository tagRepository;
     
+    // GetFeed
     public PageResponse<PostDto.FeedItem> getFeed(
 		String sort,
 		String period,
@@ -88,6 +95,8 @@ public class PostService {
 			String normalizedCategory = (category == null || category.isBlank()) ? null : category.trim();
 			String normalizedUsername = (username == null || username.isBlank()) ? null : username.trim();
 			String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+			String normalizedTag = (tag == null || tag.isBlank())
+					? null : tag.replaceFirst("^#+","").trim().toLowerCase();
 			
 			Pageable pageable = PageRequest.of(pageIndex, size, sortSpec);
 			Page<Post> postPage = postRepository.searchFeed(
@@ -96,6 +105,7 @@ public class PostService {
 				normalizedCategory,
 				normalizedUsername,
 				fromDate,
+				normalizedTag,
 				normalizedKeyword,
 				pageable
 			);
@@ -114,6 +124,7 @@ public class PostService {
 			);
     	}
 
+    // GetPost
     @Transactional
     public PostDto.DetailResponse getPost(Long postId, Long loginMemberId, String viewerKey) {
         Post post = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
@@ -142,30 +153,35 @@ public class PostService {
 
         Post refreshed = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
-        return PostDto.DetailResponse.from(refreshed);
+        List<String> tags = getTagNamesByPostId(refreshed.getId());
+        return PostDto.DetailResponse.from(refreshed, tags);
     }
 
+    // CreatePost
     @Transactional
     public PostDto.CreateResponse createPost(Long loginMemberId, PostDto.CreateRequest request) {
         Member writer = memberRepository.findById(loginMemberId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
 
         Category category = findCategoryIfPresent(request.categoryId());
+        String summary = resolveSummary(request.summary(), request.content());
 
         Post post = Post.builder()
                 .writer(writer)
                 .category(category)
                 .title(request.title())
                 .content(request.content())
-                .summary(request.summary())
+                .summary(summary)
                 .thumbnailUrl(request.thumbnailUrl())
                 .status(request.status())
                 .build();
 
         Post saved = postRepository.save(post);
+        syncPostTags(saved, request.tags());
         return PostDto.CreateResponse.from(saved);
     }
 
+    // UpdatePost
     @Transactional
     public PostDto.IdResponse updatePost(Long loginMemberId, Long postId, PostDto.UpdateRequest request) {
         Post post = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
@@ -173,17 +189,20 @@ public class PostService {
 
         validateOwner(loginMemberId, post);
         Category category = findCategoryIfPresent(request.categoryId());
+        String summary = resolveSummary(request.summary(), request.content());
 
         post.update(
                 category,
                 request.title(),
                 request.content(),
-                request.summary(),
+                summary,
                 request.thumbnailUrl()
         );
+        syncPostTags(post, request.tags());
         return new PostDto.IdResponse(post.getId());
     }
 
+    // ChangeStatus
     @Transactional
     public PostDto.StatusResponse changeStatus(Long loginMemberId, Long postId, PostDto.StatusChangeRequest request) {
         Post post = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
@@ -194,6 +213,7 @@ public class PostService {
         return PostDto.StatusResponse.from(post);
     }
 
+    // DeletePost
     @Transactional
     public Void deletePost(Long loginMemberId, Long postId) {
         Post post = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
@@ -204,6 +224,7 @@ public class PostService {
         return null;
     }
 
+    // FindCategory
     private Category findCategoryIfPresent(Long categoryId) {
         if (categoryId == null) {
             return null;
@@ -212,12 +233,14 @@ public class PostService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_AVAILABLE));
     }
 
+    // ValidateOwner
     private void validateOwner(Long loginMemberId, Post post) {
         if (loginMemberId == null || !post.isWrittenBy(loginMemberId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
     }
     
+    // ValidateAdmin
     private Member validateAdmin(Long loginMemberId) {
     	if(loginMemberId == null) {
     		throw new BusinessException(ErrorCode.FORBIDDEN);
@@ -231,6 +254,7 @@ public class PostService {
     	return member;
     }
     
+    // ToggleHidePost
     @Transactional
     public PostDto.StatusResponse toggleHidePost(Long loginMemberId, Long postId) {
     	Member admin = validateAdmin(loginMemberId);
@@ -242,5 +266,106 @@ public class PostService {
     		post.hide();
     	}
     	return PostDto.StatusResponse.from(post);
+    }
+    
+    private static final int MAX_SUMMARY_LENGTH = 100;
+    
+    // ResolveSummary
+    private String resolveSummary(String summary, String content) {
+    	if(summary != null && !summary.isBlank()) {
+    		return formatSummaryText(summary, MAX_SUMMARY_LENGTH);
+    	}
+    	
+    	if(content == null || content.isBlank()) {
+    		return null;
+    	}
+    	
+    	String plain = content
+    		.replaceAll("```[\\s\\S]*?```", " ")
+            .replaceAll("`([^`]+)`", "$1")
+            .replaceAll("(?m)^#{1,6}\\s*", "")
+            .replaceAll("[>*_~\\-]+", " ")
+            .replaceAll("\\s+", " ")
+            .trim();
+    	
+    	if(plain.isEmpty()) {
+    		return null;
+    	}
+    	
+    	return formatSummaryText(plain,MAX_SUMMARY_LENGTH);
+    }
+    
+    // FormatSummaryText summary 글자 수 제한
+    private String formatSummaryText(String text, int maxLen) {
+    	String normalized = text.replaceAll("\\s+", " ").trim();
+    	if(normalized.length() <= maxLen) { return normalized; }
+
+    	int cutLimit = Math.max(1, maxLen-3); // "..." 길이를 고려해 최대 100자 안쪽으로 맞춤
+    	String slice = normalized.substring(0,cutLimit);
+    	int lastSpace = slice.lastIndexOf(' ');
+    	
+    	if(lastSpace >= cutLimit / 2) { slice = slice.substring(0, lastSpace); }
+    	
+    	return slice.trim() + "...";
+    }
+
+    // NormalizeTagName
+    private String normalizeTagName(String raw) {
+    	if (raw == null) return "";
+    	String cleaned = raw.replaceFirst("^#+", "").toLowerCase().replaceAll("\\s+", "").trim();
+    	if(cleaned.isEmpty()) return "";
+    	return cleaned.length() > 20 ? cleaned.substring(0, 20) : cleaned;
+    }
+    
+    // NormalizeTags (태그 최대 10개 제한 , 정규화)
+    private List<String> normalizeTags(List<String> rawTags){
+    	if(rawTags == null || rawTags.isEmpty()) { return List.of(); }
+    	
+		return rawTags.stream()
+			.map(this::normalizeTagName)
+			.filter(t -> !t.isEmpty())
+			.distinct()
+			.limit(10)
+			.toList();
+    }
+    
+    // SyncPostTags
+    private void syncPostTags(Post post, List<String> rawTags) {
+
+    	List<String> targetNames = normalizeTags(rawTags);
+    	java.util.Set<String> targetSet = new java.util.LinkedHashSet<>(targetNames);
+    	
+    	List<PostTag> existingPostTags = postTagRepository.findAllByPostId(post.getId());
+    	java.util.Set<String> keptTagNames = new java.util.HashSet<>();
+    	
+    	for(PostTag pt : existingPostTags) {
+    		String existingName = normalizeTagName(pt.getTag().getName());
+    		if(targetSet.contains(existingName)) {
+    			keptTagNames.add(existingName);
+    		} else {
+    			postTagRepository.delete(pt);
+    		}
+    	}
+    	
+    	List<String> toAddNames = targetNames.stream().filter(name -> !keptTagNames.contains(name)).toList();
+    	if(toAddNames.isEmpty()) { return; }
+    	
+    	java.util.Map<String, Tag> existingTagMap = new java.util.HashMap<>();
+    	for(Tag t : tagRepository.findAllByNameIn(toAddNames)) {
+    		existingTagMap.put(normalizeTagName(t.getName()), t);
+    	}
+    	
+    	for(String tagName : toAddNames) {
+    		Tag tag = existingTagMap.get(tagName);
+    		if(tag == null) {
+    			tag = tagRepository.save(Tag.builder().name(tagName).build());
+    		}
+    		postTagRepository.save(PostTag.builder().post(post).tag(tag).build());
+    	}
+    }
+    
+    // GetTagNamesByPostId
+    private List<String> getTagNamesByPostId(Long postId){
+    	return postTagRepository.findAllByPostId(postId).stream().map(pt -> pt.getTag().getName()).toList();
     }
 }
