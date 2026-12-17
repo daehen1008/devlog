@@ -17,12 +17,28 @@
 		return String(raw).slice(0, 10).replace(/-/g, '.');
 	}
 
+	/**
+	 * 토스트 알림 메시지 표시
+	 * - 기존 타이머 초기화
+	 * - 1.8초 후 자동으로 알림 숨김
+	 */
 	function showToast(msg) {
-		const el = document.querySelector('#toast');
-		if (!el) return;
-		el.textContent = msg;
-		el.classList.add('show');
-		clearTimeout(showToast.timer);renderDetail
+
+	    const el = document.querySelector('#toast');
+
+	    if (!el) return;
+
+	    el.textContent = msg;
+
+	    el.classList.add('show');
+
+	    // 기존 알림 타이머 초기화
+	    clearTimeout(showToast.timer);
+
+	    // 1.8초 후 알림 자동 종료
+	    showToast.timer = setTimeout(() => {
+	        el.classList.remove('show');
+	    }, 1800);
 	}
 
 	function getToken() {
