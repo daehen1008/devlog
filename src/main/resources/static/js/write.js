@@ -21,8 +21,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 	const MAX_TAGS = 10;
 	const MAX_TAG_LENGTH = 20;
 	const MAX_SUMMARY_LENGTH = 100;
+	
 	let tags = [];
-
+	
+	// getAuthHeaders
 	function getAuthHeaders(includeJson = true) {
 		const token = sessionStorage.getItem("accessToken") || localStorage.getItem("accessToken") || localStorage.getItem("token");
 		const headers = {};
@@ -34,14 +36,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 		}
 		return headers;
 	}
-
+	// normalizeTag
 	function normalizeTag(raw) {
 		return String(raw || "")
 			.replace(/^#+/, "")
 			.trim()
 			.slice(0, MAX_TAG_LENGTH);
 	}
-
+	// renderTags
 	function renderTags() {
 		if (!tagChipsEl) return;
 		tagChipsEl.innerHTML = "";
@@ -64,7 +66,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 			tagChipsEl.appendChild(chip);
 		});
 	}
-
+	// addTagFromInput
 	function addTagFromInput() {
 		if (!tagInput) return;
 		const parts = tagInput.value.split(/[,\n]/);
@@ -97,7 +99,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 			addTagFromInput();
 		}
 	});
-
+	// loadCategories
 	async function loadCategories() {
 		if (!categorySelect) return;
 		try {
@@ -129,7 +131,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 			console.error("카테고리 목록 조회 오류:", error);
 		}
 	}
-
+	// loadPostforEdit
 	async function loadPostforEdit(postId) {
 		try {
 			const response = await fetch(`/api/posts/${postId}`, {
@@ -177,6 +179,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 	const previewThumbWrap = document.getElementById("pvthumbWrap");
 	const previewThumb = document.getElementById("pvthumb");
 
+	// syncPreview
 	function syncPreview() {
 		if (previewTitle) {
 			previewTitle.textContent = titleInput?.value.trim() || "제목";
@@ -213,6 +216,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 	summaryTextarea?.addEventListener("input", syncPreview);
 	thumbnailInput?.addEventListener("input", syncPreview);
 
+	// getCategoryId
 	function getCategoryId() {
 		const raw = categorySelect?.value;
 		if (!raw || raw === "카테고리 선택") {
@@ -221,7 +225,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 		const parsed = Number(raw);
 		return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 	}
-
+	// generateSummaryFromContent
 	function generateSummaryFromContent(content) {
 		const plain = String(content || "")
 			.replace(/```[\s\S]*?```/g, " ")
@@ -234,7 +238,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 			? `${plain.slice(0, MAX_SUMMARY_LENGTH - 1).trim()}…`
 			: plain;
 	}
-
+	// buildPayload
 	function buildPayload(status) {
 		if (tagInput?.value.trim()) {
 			addTagFromInput();
@@ -259,7 +263,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 			status
 		};
 	}
-
+	// submitPost
 	async function submitPost(status) {
 		const payload = buildPayload(status);
 
@@ -337,4 +341,44 @@ document.addEventListener("DOMContentLoaded", async () => {
 	} else {
 		syncPreview();
 	}
+	
+	const uploadBtn = document.getElementById('tempUploadBtn');
+	if(!uploadBtn) return;
+	
+	uploadBtn.addEventListener('click', async ()=> {
+		const input = document.getElementById('tempFileInput');
+		const resultEl = document.getElementById('tempUploadResult');
+		
+		if(!input?.files?.length){
+			if(resultEl) resultEl.textContent = '파일을 먼저 선택해 주세요.';
+			return;
+		}
+		
+		const token = sessionStorage.getItem('accessToken') || localStorage.getItem('accessToken') || localStorage.getItem('token');
+		const formData = new FormData();
+		formData.append('file', input.files[0]);
+		
+		const headers = {};
+		if(token) headers['Authorization'] = `Bearer ${token}`;
+		
+		try{
+			const res = await fetch('/api/files', {
+				method: 'POST',
+				headers,
+				body: formData,
+				credentials: 'include'
+			});
+			const data = await res.json();
+			
+			const uploadedUrl = data?.fileUrl ?? data?.data?.fileUrl ?? data?.url ?? data?.data.url ?? "";
+			if(uploadedUrl && thumbnailInput){
+				thumbnailInput.value = uploadedUrl;
+				syncPreview();
+			}
+			if(resultEl) resultEl.textContent = JSON.stringify(data, null, 2);
+			
+		}catch(err){
+			if(resultEl) resultEl.textContent = '요청 실패: ' + err.message;
+		}
+	});
 });

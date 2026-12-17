@@ -129,7 +129,7 @@
 			role: String(sessionStorage.getItem('userRole') || localStorage.getItem('userRole') || '').toUpperCase()
 		};
 	}
-
+	// 비공개 버튼
 	function findPrivateButton() {
 		return (
 			document.querySelector('[data-act="private-post"]') ||
@@ -140,7 +140,7 @@
 			)
 		);
 	}
-
+	// 숨김 버튼
 	function findAdminHideButton() {
 		return (
 			document.querySelector('[data-act="hide-post"]') ||
@@ -269,13 +269,14 @@
 		const thumbEl = document.querySelector('main .thumb');
 		if (thumbEl) {
 			if (post.thumbnailUrl) {
-				thumbEl.innerHTML = `<img src="${post.thumbnailUrl}" alt="${post.title || '썸네일'}" style="width:100%;max-height:360px;object-fit:cover;border-radius:8px;">`;
+				//thumbEl.innerHTML = `<img src="${post.thumbnailUrl}" alt="${post.title || '썸네일'}" style="width:100%;max-height:360px;object-fit:cover;border-radius:8px;">`;
+				thumbEl.innerHTML = `<img src="${esc(post.thumbnailUrl)}" alt="${esc(post.title || '썸네일')}" style="display:block;max-width:100%;max-height:360px;width:auto;height:auto;margin:0 auto;object-fit:contain;border-radius:8px;">`;
 			} else {
 				thumbEl.textContent = post.summary || '썸네일';
 			}
 		}
 
-		const firstH2 = document.querySelector('main h2');
+				const firstH2 = document.querySelector('main h2');
 		if (firstH2) {
 			let contentBox = document.querySelector('#post-content-body');
 			if (!contentBox) {
@@ -512,6 +513,9 @@
 		}
 	}
 
+	
+	
+	
 	bindActionEvents();
 	init();
 })();

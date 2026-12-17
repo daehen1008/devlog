@@ -43,6 +43,13 @@
 
 				<b>썸네일 · 요약</b>
 
+				<div id="tempUploadBox" style="margin: 16px 0; padding: 12px; border: 1px dashed #999; border-radius: 8px;">
+					<strong>[임시 파일 업로드 테스트]</strong><br/>
+					<input type="file" id="tempFileInput" accept="image/*">
+					<button type="button" id="tempUploadBtn">업로드 테스트</button>
+					<pre id="temUploadResult" style="margin-top: 8px; white-space: pre-wrap;"></pre>
+				</div>
+				
 				<div style="display:grid;gap:12px">
 					<input id="thumbnailInput" class="in" placeholder="썸네일 이미지 URL (선택)" aria-label="썸네일 이미지 URL">
 					<textarea id="summaryInput" class="in" maxlength="150" placeholder="요약 (선택, 150자) — 비우면 본문 앞부분으로 자동 생성" aria-label="요약"></textarea>
