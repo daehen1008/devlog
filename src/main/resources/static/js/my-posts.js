@@ -1,11 +1,15 @@
-
 /*
- * [API-016] 내 글 관리 목록 조회
+ * [API-016] 내 글 관리
+ * [API-105] 게시글 상태 변경
+ * [API-106] 게시글 삭제
  *
- * - 로그인한 작성자의 게시글 조회
+ * - 로그인한 작성자 및 관리자의 게시글 조회
  * - 상태별 필터링
  * - 관리자 숨김 게시글 표시
  * - 페이징 처리
+ * - 게시글 수정 화면 이동
+ * - 비공개 및 공개 전환
+ * - 게시글 소프트 삭제
  * - 인증 및 권한 오류 처리
  */
 
@@ -155,7 +159,213 @@
         return button;
     }
 
-    // 11. 게시글 한 행 생성
+    // 11. 작업 결과 토스트 메시지 표시
+    function notifyUser(message) {
+
+        let box = document.getElementById('myPostNotice');
+
+        if (!box) {
+
+            box = document.createElement('div');
+
+            box.id = 'myPostNotice';
+
+            box.setAttribute('role', 'status');
+
+            box.style.cssText = `
+                position: fixed;
+                bottom: 32px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: #263342;
+                color: white;
+                border-radius: 8px;
+                padding: 12px 20px;
+                z-index: 9999;
+                max-width: 90vw;
+            `;
+
+            document.body.appendChild(box);
+        }
+
+        clearTimeout(notifyUser.timer);
+
+        box.textContent = message;
+        box.hidden = false;
+
+        notifyUser.timer = setTimeout(() => {
+            box.hidden = true;
+        }, 3500);
+    }
+
+    /**
+     * 12. 게시글 상태 변경 및 삭제
+     *
+     * [API-105] PATCH /api/posts/{postId}/status
+     * [API-106] DELETE /api/posts/{postId}
+     *
+     * - PUBLISHED → PRIVATE
+     * - PRIVATE → PUBLISHED
+     * - 게시글 삭제 → DELETED
+     * - 관리자 숨김 상태는 별도로 유지
+     */
+    async function managePost(post, next) {
+
+        // 중복 요청 방지
+        if (isLoading) {
+            return;
+        }
+
+        const deleting = next === 'DELETED';
+
+        const label = deleting
+            ? '삭제'
+            : next === 'PRIVATE'
+                ? '비공개 전환'
+                : '공개 전환';
+
+        // 작업별 안내 문구
+        const warning = deleting
+            ? '\n삭제 후 복구할 수 없습니다.'
+            : post.hidden && next === 'PUBLISHED'
+                ? '\n관리자 숨김은 유지됩니다.'
+                : '';
+
+        // 사용자 확인
+        const confirmed = confirm(
+            '「' + post.title + '」 글을 ' +
+            label + '하시겠습니까?' + warning
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        const token = sessionStorage.getItem('accessToken');
+
+        if (!token) {
+            redirectToLogin();
+            return;
+        }
+
+        isLoading = true;
+
+        setFiltersDisabled(true);
+
+        // 작업 처리 중 버튼 비활성화
+        const buttons = [
+            ...list.querySelectorAll('button:enabled'),
+            ...pager.querySelectorAll('button:enabled')
+        ];
+
+        buttons.forEach(button => {
+            button.disabled = true;
+        });
+
+        const url =
+            '/api/posts/' + encodeURIComponent(post.id);
+
+        const options = {
+            method: deleting ? 'DELETE' : 'PATCH',
+
+            headers: {
+                'Authorization': 'Bearer ' + token
+            }
+        };
+
+        // 상태 변경 요청에만 JSON 데이터 추가
+        if (!deleting) {
+
+            options.headers['Content-Type'] =
+                'application/json';
+
+            options.body = JSON.stringify({
+                status: next
+            });
+        }
+
+        let refresh = false;
+
+        let page = currentPage;
+
+        try {
+
+            const response = await fetch(
+                url + (deleting ? '' : '/status'),
+                options
+            );
+
+            // 인증 만료
+            if (response.status === 401) {
+                redirectToLogin();
+                return;
+            }
+
+            const result = await response.json()
+                .catch(() => null);
+
+            // API 요청 실패
+            if (!response.ok || !result?.success) {
+
+                // 게시글이 없거나 상태가 변경된 경우 목록 갱신
+                refresh = [404, 409].includes(response.status);
+
+                notifyUser(
+                    result?.message ||
+                    label + '에 실패했습니다.'
+                );
+
+            } else {
+
+                refresh = true;
+
+                // 현재 페이지의 마지막 게시글이 사라지는 경우
+                // 이전 페이지로 이동
+                if ((deleting || currentStatus) &&
+                    list.rows.length === 1) {
+
+                    page = Math.max(1, currentPage - 1);
+                }
+
+                // 작업 성공 메시지
+                notifyUser(
+                    label + ' 완료' +
+                    (next === 'PUBLISHED' && post.hidden
+                        ? ' · 관리자 숨김 유지'
+                        : '')
+                );
+            }
+
+        } catch (error) {
+
+            console.error('게시글 관리 요청 실패:', error);
+
+            notifyUser(
+                '처리 결과를 확인할 수 없습니다. 목록을 다시 확인해 주세요.'
+            );
+
+            refresh = true;
+
+        } finally {
+
+            // 버튼 활성화
+            buttons.forEach(button => {
+                button.disabled = false;
+            });
+
+            setFiltersDisabled(false);
+
+            isLoading = false;
+        }
+
+        // 기존 필터를 유지하면서 목록 재조회
+        if (refresh) {
+
+            await loadMyPosts(page);
+        }
+    }
+
+    // 13. 게시글 한 행 생성
     function createPostRow(post) {
 
         const tr = document.createElement('tr');
@@ -210,19 +420,19 @@
             statusCell.appendChild(hiddenBadge);
         }
 
-		// 관리 버튼
-		const actionCell = document.createElement('td');
+        // 관리 버튼 영역
+        const actionCell = document.createElement('td');
 
-		// 테이블 구조 유지를 위한 내부 버튼 영역
-		const actionGroup = document.createElement('div');
+        // 테이블 구조 유지를 위한 내부 버튼 영역
+        const actionGroup = document.createElement('div');
 
-		actionGroup.className = 'row';
+        actionGroup.className = 'row';
 
-		actionGroup.style.flexWrap = 'nowrap';
+        actionGroup.style.flexWrap = 'nowrap';
 
-		actionCell.appendChild(actionGroup);
+        actionCell.appendChild(actionGroup);
 
-        // 수정 화면 이동
+        // 13-1. 수정 버튼
         const editButton = createActionButton('수정');
 
         editButton.addEventListener('click', () => {
@@ -233,26 +443,38 @@
 
         actionGroup.appendChild(editButton);
 
-        // 상태 변경 버튼
-        const nextStatusLabel =
-            post.status === 'PUBLISHED'
-                ? '비공개'
-                : '발행';
+        // 13-2. 비공개 및 공개 전환 버튼
+        // 임시저장 게시글에는 표시하지 않음
+        if (post.status === 'PUBLISHED' ||
+            post.status === 'PRIVATE') {
 
-        const statusButton =
-            createActionButton(nextStatusLabel, true);
+            const published =
+                post.status === 'PUBLISHED';
 
-        statusButton.title = '게시글 상태 변경 API 연동 예정';
+            const statusButton = createActionButton(
+                published ? '비공개' : '공개'
+            );
 
-        actionGroup.appendChild(statusButton);
+            statusButton.addEventListener('click', () => {
 
-        // 삭제 버튼
-        const deleteButton =
-            createActionButton('삭제', true);
+                managePost(
+                    post,
+                    published ? 'PRIVATE' : 'PUBLISHED'
+                );
+            });
+
+            actionGroup.appendChild(statusButton);
+        }
+
+        // 13-3. 삭제 버튼
+        const deleteButton = createActionButton('삭제');
 
         deleteButton.classList.add('red');
 
-        deleteButton.title = '게시글 삭제 API 연동 예정';
+        deleteButton.addEventListener('click', () => {
+
+            managePost(post, 'DELETED');
+        });
 
         actionGroup.appendChild(deleteButton);
 
@@ -271,7 +493,7 @@
         return tr;
     }
 
-    // 12. 게시글 목록 출력
+    // 14. 게시글 목록 출력
     function renderPosts(posts) {
 
         list.replaceChildren();
@@ -297,7 +519,7 @@
         empty.hidden = true;
     }
 
-    // 13. 페이지 버튼 생성
+    // 15. 페이지 버튼 생성
     function createPageButton(
         text,
         page,
@@ -330,7 +552,7 @@
         return button;
     }
 
-    // 14. 페이징 출력
+    // 16. 페이징 출력
     function renderPager(data) {
 
         pager.replaceChildren();
@@ -386,7 +608,7 @@
         pager.hidden = false;
     }
 
-    // 15. API-016 호출
+    // 17. [API-016] 내 글 관리 목록 조회
     async function loadMyPosts(page = 1) {
 
         if (isLoading) {
@@ -431,9 +653,11 @@
                 API_URL + '?' + params.toString(),
                 {
                     method: 'GET',
+
                     headers: {
                         'Authorization': 'Bearer ' + token
                     },
+
                     cache: 'no-store'
                 }
             );
@@ -448,17 +672,17 @@
                 return;
             }
 
-			// 작성자 및 관리자 권한 없음
-			if (response.status === 403) {
+            // 작성자 및 관리자 권한 없음
+            if (response.status === 403) {
 
-			    canRetry = false;
+                canRetry = false;
 
-			    showError(
-			        '내 글 관리는 작성자 및 관리자만 이용할 수 있습니다.'
-			    );
+                showError(
+                    '내 글 관리는 작성자 및 관리자만 이용할 수 있습니다.'
+                );
 
-			    return;
-			}
+                return;
+            }
 
             const result = await response.json();
 
@@ -515,7 +739,7 @@
         }
     }
 
-    // 16. 상태별 필터 클릭 이벤트
+    // 18. 상태별 필터 클릭 이벤트
     filterButtons.forEach(button => {
 
         button.addEventListener('click', () => {
@@ -531,7 +755,7 @@
         });
     });
 
-    // 17. 최초 화면 진입 시 전체 게시글 조회
+    // 19. 최초 화면 진입 시 전체 게시글 조회
     loadMyPosts(1);
 
 })();

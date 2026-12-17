@@ -95,9 +95,14 @@ public class SecurityConfig {
                     "/api/auth/availability"
                 ).permitAll()
 
-                // 6-4. 관리자 전용 API
+             // 6-4. 관리자 전용 API
                 .requestMatchers("/api/admin/**")
                     .hasRole("ADMIN")
+
+                // 관리자 게시글 숨김 및 숨김 해제
+                .requestMatchers(HttpMethod.PATCH,
+                    "/api/posts/*/hide"
+                ).hasRole("ADMIN")
 
                 // 6-5. 공개 게시글 및 블로그 조회 허용
                 .requestMatchers(HttpMethod.GET,

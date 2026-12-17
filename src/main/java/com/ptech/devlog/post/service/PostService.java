@@ -126,18 +126,36 @@ public class PostService {
 
     // GetPost
     @Transactional
-    public PostDto.DetailResponse getPost(Long postId, Long loginMemberId, String viewerKey) {
-        Post post = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
-                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+    public PostDto.DetailResponse getPost(
+            Long postId,
+            Long loginMemberId,
+            String viewerKey) {
 
-        boolean isAuthor = loginMemberId != null && post.isWrittenBy(loginMemberId);
+        Post post = postRepository
+                .findByIdAndStatusNot(postId, PostStatus.DELETED)
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.POST_NOT_FOUND));
+
+        boolean isAuthor = loginMemberId != null
+                && post.isWrittenBy(loginMemberId);
+
+        // 게시글 상세 조회 권한 검증
+        validatePostReadAccess(post, loginMemberId);
+
         LocalDate today = LocalDate.now();
 
+        // 작성자 본인을 제외하고 조회수 처리
         if (!isAuthor && viewerKey != null && !viewerKey.isBlank()) {
-            boolean alreadyViewed = postViewRepository.existsByPostAndViewerKeyAndViewDate(post, viewerKey, today);
+
+            boolean alreadyViewed = postViewRepository
+                    .existsByPostAndViewerKeyAndViewDate(
+                            post, viewerKey, today);
+
             if (!alreadyViewed) {
+
                 Member viewer = loginMemberId != null
-                        ? memberRepository.findById(loginMemberId).orElse(null)
+                        ? memberRepository.findById(loginMemberId)
+                                .orElse(null)
                         : null;
 
                 PostView postView = PostView.builder()
@@ -146,14 +164,25 @@ public class PostService {
                         .viewerKey(viewerKey)
                         .viewDate(today)
                         .build();
+
                 postViewRepository.save(postView);
+
                 postRepository.incrementViewCnt(post.getId());
             }
         }
 
-        Post refreshed = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
-                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+        // 조회수 변경 후 게시글 재조회
+        Post refreshed = postRepository
+                .findByIdAndStatusNot(postId, PostStatus.DELETED)
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.POST_NOT_FOUND));
+
+        // 재조회한 게시글의 접근 권한 확인
+        validatePostReadAccess(refreshed, loginMemberId);
+
+        // 기존 태그 조회 기능 유지
         List<String> tags = getTagNamesByPostId(refreshed.getId());
+
         return PostDto.DetailResponse.from(refreshed, tags);
     }
 
@@ -237,6 +266,48 @@ public class PostService {
     private void validateOwner(Long loginMemberId, Post post) {
         if (loginMemberId == null || !post.isWrittenBy(loginMemberId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+    }
+    
+    /**
+     * [API-102] 게시글 상세 조회 권한 검증
+     *
+     * - 삭제된 게시글은 모든 사용자 접근 불가
+     * - 작성자 본인은 삭제되지 않은 자신의 글 조회 가능
+     * - 비공개 및 임시저장 게시글은 타인 접근 불가
+     * - 관리자 숨김 처리된 발행 게시글은 관리자 조회 가능
+     * - 접근 불가 시 게시글 존재 여부를 노출하지 않도록 404 반환
+     */
+    private void validatePostReadAccess(Post post, Long loginMemberId) {
+
+        // 1. 삭제된 게시글 접근 차단
+        if (post.isDeleted()) {
+            throw new BusinessException(ErrorCode.POST_NOT_FOUND);
+        }
+
+        // 2. 작성자 본인은 접근 허용
+        if (loginMemberId != null && post.isWrittenBy(loginMemberId)) {
+            return;
+        }
+
+        // 3. 발행 상태가 아닌 게시글은 타인 접근 차단
+        if (post.getStatus() != PostStatus.PUBLISHED) {
+            throw new BusinessException(ErrorCode.POST_NOT_FOUND);
+        }
+
+        // 4. 관리자 숨김 게시글은 관리자만 추가 접근 허용
+        if (post.isHidden()) {
+
+            boolean isAdmin = loginMemberId != null
+                    && memberRepository.findById(loginMemberId)
+                            .map(member -> member.getRole() != null
+                                    && "ADMIN".equals(
+                                            member.getRole().name()))
+                            .orElse(false);
+
+            if (!isAdmin) {
+                throw new BusinessException(ErrorCode.POST_NOT_FOUND);
+            }
         }
     }
     

@@ -1,0 +1,136 @@
+/* ========================================
+   게시글 상세 - 더보기 관리 메뉴
+   ======================================== */
+
+.post-action-menu {
+    position: relative;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.post-action-menu[hidden],
+.post-action-list[hidden],
+.post-action-item[hidden],
+.post-action-divider[hidden] {
+    display: none;
+}
+
+/* 더보기 버튼 */
+.post-more-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 36px;
+    height: 36px;
+
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+
+    background: transparent;
+    color: var(--ink);
+
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+
+    cursor: pointer;
+
+    transition: background-color 0.15s ease;
+}
+
+.post-more-button:hover,
+.post-more-button[aria-expanded="true"] {
+    background: var(--soft2, #f3f4f6);
+}
+
+/* 더보기 메뉴 영역 */
+.post-action-list {
+    position: absolute;
+
+    top: calc(100% + 6px);
+    right: 0;
+
+    min-width: 160px;
+
+    padding: 6px;
+
+    background: #ffffff;
+
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.10);
+
+    z-index: 100;
+}
+
+/* 개별 메뉴 버튼 */
+.post-action-item {
+    display: block;
+
+    width: 100%;
+
+    padding: 11px 14px;
+
+    border: none;
+    border-radius: 6px;
+
+    background: transparent;
+    color: var(--ink, #222222);
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+
+    text-align: left;
+    white-space: nowrap;
+
+    cursor: pointer;
+
+    transition: background-color 0.15s ease;
+}
+
+.post-action-item:hover {
+    background: #f3f4f6;
+}
+
+/* 삭제 버튼 */
+.post-action-delete {
+    color: #dc2626;
+}
+
+.post-action-delete:hover {
+    background: #fef2f2;
+}
+
+/* 관리자 숨김 및 숨김 해제 버튼 */
+.post-action-admin {
+    color: #d97706;
+}
+
+.post-action-admin:hover {
+    background: #fffbeb;
+}
+
+/* 관리자 메뉴 구분선 */
+.post-action-divider {
+    height: 1px;
+    margin: 5px 4px;
+    background: #e5e7eb;
+}
+
+/* API 요청 처리 중 */
+.post-action-item:disabled,
+.post-more-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 키보드 접근성 */
+.post-action-item:focus-visible,
+.post-more-button:focus-visible {
+    outline: 2px solid #64748b;
+    outline-offset: 2px;
+}
