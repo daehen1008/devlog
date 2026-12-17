@@ -54,7 +54,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	        AND (:tagName IS NULL OR EXISTS (
 	        	SELECT 1 FROM PostTag pt
 	        	JOIN pt.tag t
-	        	WHERE pt.post = p AND LOWER(t.name) = : tagName))
+	        	WHERE pt.post = p AND LOWER(t.name) = :tagName))
 	        AND (
 	        :keyword IS NULL OR
 	        LOWER(p.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR
