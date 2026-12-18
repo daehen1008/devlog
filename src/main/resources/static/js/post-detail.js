@@ -569,7 +569,7 @@
 	// 활성된 카테고리만 Map으로 만들어줌
 	async function loadCategoryNameMap(){
 		const map = new Map();
-		const endpoints = ['/api/categories', '/api/admin/categories'];
+		const endpoints = ['/api/categories'];
 		
 		for(const url of endpoints){
 			try{
@@ -839,12 +839,6 @@
 				return;
 			}
 			renderDetail(result.data, postId);
-			console.log('DETAIL POST =>',{
-				categoryId: result.data?.categoryId,
-				categoryName: result.data?.categoryName,
-				category: result.data?.category,
-				badgeEl: document.getElementById('postCategoryBadge')
-			});
 			const categoryMap = await loadCategoryNameMap();
 			renderCategoryAndTags(result.data, categoryMap);
 		} catch (e) {
