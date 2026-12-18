@@ -60,27 +60,30 @@
 		}
 		return headers;
 	}
-	
-	function renderCategoryAndTags(post, categoryNameMap = new Map()){
+	// ** //
+	function renderCategoryAndTags(post, categoryNameMap = new Map()) {
 		const badgeEl = document.getElementById("postCategoryBadge");
 		const tagListEl = document.getElementById("postTagList");
-		
-		const categoryName = 
+
+		const categoryName =
 			post?.categoryName ??
 			post?.category?.name ??
 			(post?.categoryId != null ? categoryNameMap.get(String(post.categoryId)) : null);
-		
-		if(badgeEl) {
-			if(categoryName) {
+
+		if (badgeEl) {
+			if (categoryName) {
 				badgeEl.textContent = categoryName;
 				badgeEl.style.display = "";
-			}else{
+			} else if (post?.categoryId != null) {
+				badgeEl.textContent = `카테고리 #${post.categoryId}`;
+				badgeEl.style.display = "";
+			} else {
 				badgeEl.textContent = "";
 				badgeEl.style.display = "none";
 			}
 		}
-		
-		if(tagListEl){
+
+		if (tagListEl) {
 			const tags = Array.isArray(post?.tags) ? post.tags : [];
 			tagListEl.innerHTML = tags.map((tag) => {
 				const clean = String(tag).replace(/^#+/, "");
@@ -563,26 +566,32 @@
 			"'": '&#39;'
 		}[ch]));
 	}
-	
+	// 활성된 카테고리만 Map으로 만들어줌
 	async function loadCategoryNameMap(){
 		const map = new Map();
-		try{
-			const res = await fetch('/api/categories',{
-				method:'GET',
-				headers : getAuthHeaders(false),
-				credentials: 'include'
-			});
-			const result = await res.json().catch(() => null);
-			const list = Array.isArray(result?.data) ? result.data : [];
-			list.forEach((cat) => {
-				const id = cat?.categoryId ?? cat?.id;
-				const name = cat?.name ?? cat?.categoryName;
-				if(id != null && name){
-					map.set(String(id), String(name));
-				}
-			});
-		}catch(err){
-			console.warn('카테고리 이름 조회 실패:',err);
+		const endpoints = ['/api/categories', '/api/admin/categories'];
+		
+		for(const url of endpoints){
+			try{
+				const res = await fetch(url,{
+					method: 'GET',
+					headers: getAuthHeaders(false),
+					credentials: 'include'
+				});
+				if(!res.ok) continue;
+				
+				const result = await res.json().catch(() => null);
+				const list = Array.isArray(result?.data) ? result.data : [];
+				list.forEach((cat) => {
+					const id = cat?.categoryId ?? cat?.id;
+					const name= cat?.name ?? cat?.categoryName;
+					if(id != null && name && !map.has(String(id))){
+						map.set(String(id), String(name));
+					}
+				});
+			} catch(_){
+				// 일반 사용자라 관리자 API가 401/403인 경우 무시
+			}
 		}
 		return map;
 	}
@@ -830,6 +839,12 @@
 				return;
 			}
 			renderDetail(result.data, postId);
+			console.log('DETAIL POST =>',{
+				categoryId: result.data?.categoryId,
+				categoryName: result.data?.categoryName,
+				category: result.data?.category,
+				badgeEl: document.getElementById('postCategoryBadge')
+			});
 			const categoryMap = await loadCategoryNameMap();
 			renderCategoryAndTags(result.data, categoryMap);
 		} catch (e) {
@@ -837,9 +852,6 @@
 		}
 	}
 
-	
-	
-	
 	bindActionEvents();
 	init();
 })();

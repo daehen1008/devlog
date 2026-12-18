@@ -173,7 +173,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 				headers: getAuthHeaders(false),
 				credentials: "include"
 			});
-
+			
 			const result = await response.json().catch(() => null);
 			if (!response.ok || !result?.data) {
 				alert(result?.message || "기존 게시글을 불러오지 못했습니다.");
@@ -196,8 +196,24 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 			const targetCategoryId = post.categoryId ?? post.category?.id;
 			if (categorySelect && targetCategoryId != null) {
-				categorySelect.value = String(targetCategoryId);
+				const targetValue = String(targetCategoryId);
+				const hasOption = Array.from(categorySelect.options).some((opt) => opt.value === targetValue);
+
+				if (!hasOption) {
+					const option = document.createElement("option");
+					option.value = targetValue;
+					option.textContent = post.categoryName || `카테고리 #${targetCategoryId}`;
+					option.dataset.inactive = "true";
+					const placeholderOption = categorySelect.querySelector('option[value=""]');
+					if(placeholderOption?.nextSibling){
+						categorySelect.insertBefore(option,placeholderOption.nextSibling);
+					}else{
+						categorySelect.appendChild(option);				
+					}
+				}
+				categorySelect.value = targetValue;
 			}
+			
 			syncPreview();
 		} catch (error) {
 			console.error("기존 게시글 조회 오류:", error);

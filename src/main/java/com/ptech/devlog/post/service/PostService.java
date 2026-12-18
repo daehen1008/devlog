@@ -193,7 +193,7 @@ public class PostService {
         Member writer = memberRepository.findById(loginMemberId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
 
-        Category category = findCategoryIfPresent(request.categoryId());
+        Category category = findActiveCategoryIfPresent(request.categoryId());
         String summary = resolveSummary(request.summary(), request.content());
 
         Post post = Post.builder()
@@ -218,7 +218,7 @@ public class PostService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
 
         validateOwner(loginMemberId, post);
-        Category category = findCategoryIfPresent(request.categoryId());
+        Category category = resolveCategoryForUpdate(post.getCategory(), request.categoryId());
         String summary = resolveSummary(request.summary(), request.content());
 
         post.update(
@@ -254,15 +254,41 @@ public class PostService {
         return null;
     }
 
-    // FindCategory
-    private Category findCategoryIfPresent(Long categoryId) {
-        if (categoryId == null) {
-            return null;
-        }
-        return categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_AVAILABLE));
-    }
+	// 새 글 작성용: 카테고리 지정 시 존재 + 사용중(Y) 검증
+	private Category findActiveCategoryIfPresent(Long categoryId) {
+		if (categoryId == null) {
+			return null;
+		}
+        Category category = categoryRepository.findById(categoryId)
+        	.orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_AVAILABLE));
 
+        validateCategoryActive(category);
+        return category;
+	}
+
+	// 글 수정용: 기존 카테고리와 같으면 허용, 변경했으면 사용중(Y) 검증
+	private Category resolveCategoryForUpdate(Category currentCategory, Long requestedCategoryId) {
+		if (requestedCategoryId == null) {
+			return currentCategory;
+		}
+
+		Long currentCategoryId = currentCategory != null ? currentCategory.getId() : null;
+		Category category = categoryRepository.findById(requestedCategoryId)
+			.orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_AVAILABLE));
+
+		if (!requestedCategoryId.equals(currentCategoryId)) {
+			validateCategoryActive(category);
+		}
+		return category;
+	}
+	
+	// isUsed != true 시 동작
+	private void validateCategoryActive(Category category) {
+		if (!category.isUsed()) {
+			throw new BusinessException(ErrorCode.CATEGORY_NOT_AVAILABLE);
+		}
+	}
+    
     // ValidateOwner
     private void validateOwner(Long loginMemberId, Post post) {
         if (loginMemberId == null || !post.isWrittenBy(loginMemberId)) {

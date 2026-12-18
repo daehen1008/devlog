@@ -183,6 +183,7 @@ public class PostDto {
 		String writerUsername,
 		String writerNickname,
 		Long categoryId,
+		String categoryName,
 		List<String>tags,
 		Integer viewCnt,
 		Integer likeCnt,
@@ -203,12 +204,13 @@ public class PostDto {
 				post.getStatus(),
 				post.getWriter() != null ? post.getWriter().getId() : null,
 				post.getWriter() != null ? post.getWriter().getUsername() : null,
-						post.getWriter() != null
-					    ? (post.getWriter().isWithdrawn()
-					        ? "탈퇴한 사용자"
-					        : post.getWriter().getNickname())
-					    : null,
+				post.getWriter() != null
+					? (post.getWriter().isWithdrawn()
+					? "탈퇴한 사용자"
+					: post.getWriter().getNickname())
+					: null,
 				post.getCategory() != null ? post.getCategory().getId() : null,
+				post.getCategory() != null ? post.getCategory().getName() : null,
 				safeTags,
 				post.getViewCnt(),
 				post.getLikeCnt(),
