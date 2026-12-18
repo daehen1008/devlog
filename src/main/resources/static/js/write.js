@@ -402,14 +402,21 @@ document.addEventListener("DOMContentLoaded", async () => {
 				body: formData,
 				credentials: 'include'
 			});
-			const data = await res.json();
+			const data = await res.json().catch(() => null);
 			
-			const uploadedUrl = data?.fileUrl ?? data?.data?.fileUrl ?? data?.url ?? data?.data.url ?? "";
+			if(!res.ok || data?.success === false){
+				if(resultEl){
+					resultEl.textContent = data?.message || `업로드 실패 (${res.status})`;
+				}
+				return;
+			}
+			
+			const uploadedUrl = data?.fileUrl ?? data?.data?.fileUrl ?? data?.url ?? data?.data?.url ?? "";
 			if(uploadedUrl && thumbnailInput){
 				thumbnailInput.value = uploadedUrl;
 				syncPreview();
 			}
-			if(resultEl) resultEl.textContent = JSON.stringify(data, null, 2);
+			if(resultEl) resultEl.textContent = uploadedUrl ? '업로드 완료' : '';
 			
 		}catch(err){
 			if(resultEl) resultEl.textContent = '요청 실패: ' + err.message;
