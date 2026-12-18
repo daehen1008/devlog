@@ -74,9 +74,90 @@ public interface PostRepository extends JpaRepository<Post, Long> {
         Pageable pageable
     );
 	
+	/**
+	 * [API-016] 내 글 관리 목록 조회
+	 *
+	 * - 로그인 회원이 작성한 게시글만 조회
+	 * - 삭제된 게시글 제외
+	 * - 임시저장, 발행, 비공개 게시글 포함
+	 * - 관리자 숨김 처리된 게시글 포함
+	 * - 상태별 필터링 및 페이징 지원
+	 */
+	@Query(
+	    value = """
+	        SELECT p FROM Post p
+	        LEFT JOIN FETCH p.writer
+	        LEFT JOIN FETCH p.category
+	        WHERE p.writer.id = :writerId
+	        AND p.status <> :deletedStatus
+	        AND (:status IS NULL OR p.status = :status)
+	        """,
+	    countQuery = """
+	        SELECT COUNT(p) FROM Post p
+	        WHERE p.writer.id = :writerId
+	        AND p.status <> :deletedStatus
+	        AND (:status IS NULL OR p.status = :status)
+	        """
+	)
+	Page<Post> findMyPosts(
+	    @Param("writerId") Long writerId,
+	    @Param("deletedStatus") PostStatus deletedStatus,
+	    @Param("status") PostStatus status,
+	    Pageable pageable
+	);
+	
+	/**
+	 * [API-416] 관리자 글 목록 조회
+	 *
+	 * - 삭제된 글 제외, 숨김 글 포함
+	 * - keyword가 null이면 전체, 있으면 제목 또는 본문 검색
+	 * - 작성자는 fetch join으로 같이 조회 (N+1 방지)
+	 * - content는 LONGTEXT라 LOWER를 쓰지 않음 (DB 콜레이션이 대소문자를 구분하지 않음)
+	 */
+	@Query(
+	    value = """
+	        SELECT p FROM Post p
+	        JOIN FETCH p.writer
+	        WHERE p.status <> :deletedStatus
+	        AND (:keyword IS NULL
+	             OR p.title LIKE CONCAT('%', :keyword, '%')
+	             OR p.content LIKE CONCAT('%', :keyword, '%'))
+	        """,
+	    countQuery = """
+	        SELECT COUNT(p) FROM Post p
+	        WHERE p.status <> :deletedStatus
+	        AND (:keyword IS NULL
+	             OR p.title LIKE CONCAT('%', :keyword, '%')
+	             OR p.content LIKE CONCAT('%', :keyword, '%'))
+	        """
+	)
+	Page<Post> searchForAdmin(
+	    @Param("deletedStatus") PostStatus deletedStatus,
+	    @Param("keyword") String keyword,
+	    Pageable pageable
+	);
+
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
 	@Query("update Post p set p.viewCnt = p.viewCnt + 1 where p.id = :postId")
 	void incrementViewCnt(@Param("postId") Long postId);
 	
 	List<Post> findAllByWriterIdAndStatusNotAndHiddenYnNot(Long writerId, PostStatus status, String hiddenYn);
+
+	@Modifying
+	@Query("UPDATE Post p "
+			+ "SET p.likeCnt = p.likeCnt + 1 "
+			+ "WHERE p.id = :postId")
+	int increaseLikeCount(@Param("postId") Long postId);
+
+	@Query("SELECT p.likeCnt "
+			+ "FROM Post p "
+			+ "WHERE p.id = :postId")
+	int findLikeCountById(@Param("postId") Long postId);
+
+	@Modifying
+	@Query("UPDATE Post p "
+			+ "SET p.likeCnt = p.likeCnt - 1 "
+			+ "WHERE p.id = :postId "
+			+ "AND p.likeCnt > 0")
+	int decreaseLikeCount(@Param("postId") Long postId);
 }

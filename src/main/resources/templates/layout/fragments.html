@@ -13,7 +13,17 @@
 			<meta name="viewport" content="width=device-width,initial-scale=1">
 			<title th:text="|${title} - DevLog|">DevLog</title>
 			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+			<!-- 공통 CSS -->
 			<link rel="stylesheet" th:href="@{/css/devlog.css}">
+			
+			<!-- 게시글 상세 전용 CSS -->
+			<link rel="stylesheet"
+			      th:if="${title == '글 상세'}"
+			      th:href="@{/css/post-detail.css}">
+			
+			<!-- 로그아웃 기능 -->
+<script th:src="@{/js/logout.js}" defer></script>
+			
 		</head>
 		
 		<body>
@@ -33,16 +43,37 @@
 					<button class="pill" data-go="auth" id="btnLogin">로그인</button>
 					<!-- [추가 위치] 현재 로그인한 사용자 닉네임 -->
 					<span id="headerNickname" class="sm" style="display:none;font-weight:500;"></span>
-					<button class="av" data-act="menu" aria-label="내 메뉴"></button>
+					<button class="av"
+					        id="btnUserMenu"
+					        data-act="menu"
+					        aria-label="내 메뉴"
+					        style="display:none;"></button>
 					
 					<div class="menu" id="menu">
-						<button data-go="blog">내 블로그</button>
-						<button data-go="myposts">내 글 관리</button>
-						<button data-go="mypage">마이페이지</button>
-						<button data-go="admin-members">관리자 페이지</button>
-						<button data-act="logout">로그아웃</button>
+					
+					    <button id="menuMyBlog"
+					            data-go="blog"
+					            style="display:none;">내 블로그</button>
+					
+					    <button id="menuMyPosts"
+					            data-go="myposts"
+					            style="display:none;">내 글 관리</button>
+					
+					    <button id="menuMyPage"
+					            data-go="mypage"
+					            style="display:none;">마이페이지</button>
+					
+					    <button id="menuAdmin"
+					            data-go="admin-members"
+					            style="display:none;">관리자 페이지</button>
+					
+					    <button id="menuLogout"
+					            data-act="logout"
+					            style="display:none;">로그아웃</button>
+					
 					</div>
-				</div>
+					
+					</div> 
 			</header>
 
 			<!-- 관리자 화면 왼쪽 메뉴: active에 현재 화면 키를 넘기면 해당 메뉴가 강조됨 -->

@@ -128,9 +128,12 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 public class PostDto {
 	private PostDto() { }
 	
+	@Schema(name = "PostFeedItem", description = "[API-101] 피드 목록 항목")
 	public record FeedItem(
 		Long id,
 		String title,
@@ -153,7 +156,11 @@ public class PostDto {
 				post.getThumbnailUrl(),
 				post.getWriter() != null ? post.getWriter().getId() : null,
 				post.getWriter() != null ? post.getWriter().getUsername() : null,
-				post.getWriter() != null ? post.getWriter().getNickname() : null,
+						post.getWriter() != null
+					    ? (post.getWriter().isWithdrawn()
+					        ? "탈퇴한 사용자"
+					        : post.getWriter().getNickname())
+					    : null,
 				post.getCategory() != null ? post.getCategory().getId() : null,
 				post.getCategory() != null ? post.getCategory().getSlug() : null,
 				post.getViewCnt(),
@@ -163,6 +170,7 @@ public class PostDto {
 		}
 	}
 
+	@Schema(name = "PostDetailResponse", description = "[API-102] 글 상세 응답")
 	public record DetailResponse(
 		Long id,
 		String title,
@@ -195,7 +203,11 @@ public class PostDto {
 				post.getStatus(),
 				post.getWriter() != null ? post.getWriter().getId() : null,
 				post.getWriter() != null ? post.getWriter().getUsername() : null,
-				post.getWriter() != null ? post.getWriter().getNickname() : null,
+						post.getWriter() != null
+					    ? (post.getWriter().isWithdrawn()
+					        ? "탈퇴한 사용자"
+					        : post.getWriter().getNickname())
+					    : null,
 				post.getCategory() != null ? post.getCategory().getId() : null,
 				safeTags,
 				post.getViewCnt(),
@@ -210,6 +222,7 @@ public class PostDto {
 		}
 	}
 	
+	@Schema(name = "PostCreateRequest", description = "[API-103] 글 작성 요청")
 	public record CreateRequest(
 		Long categoryId,
 		@NotBlank @Size(max = 100) String title,
@@ -221,6 +234,7 @@ public class PostDto {
 		
 	}
 	
+	@Schema(name = "PostCreateResponse", description = "[API-103] 글 작성 응답")
 	public record CreateResponse(
 		Long id,
 		PostStatus status,
@@ -231,6 +245,7 @@ public class PostDto {
 		}
 	}
 	
+	@Schema(name = "PostUpdateRequest", description = "[API-104] 글 수정 요청")
 	public record UpdateRequest(
 			Long categoryId,
 			@NotBlank @Size(max = 100) String title,
@@ -241,16 +256,19 @@ public class PostDto {
 		
 	}
 	
+	@Schema(name = "PostIdResponse", description = "[API-104] 글 수정 응답")
 	public record IdResponse(
 		Long id) {
 		
 	}
 	
+	@Schema(name = "PostStatusChangeRequest", description = "[API-105] 글 상태 변경 요청")
 	public record StatusChangeRequest(
 		@NotNull PostStatus status) {
 		
 	}
 	
+	@Schema(name = "PostStatusResponse", description = "[API-105] 글 상태 변경 응답")
 	public record StatusResponse(
 		Long id,
 		PostStatus status,

@@ -44,9 +44,7 @@ public class AdminMemberController {
             @RequestParam(required = false) MemberStatus status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        // TODO [API-401] 
     	return ApiResponse.ok(memberService.getMembersForAdmin(keyword, role, status, page, size));
-        // return ApiResponse.ok(null);
     }
 
     @Operation(summary = "[API-403] 회원 정지·해제", description = "권한: ADMIN · SUSPENDED(정지) / ACTIVE(해제), 정지 회원은 로그인 불가")

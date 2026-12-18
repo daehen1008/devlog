@@ -15,9 +15,43 @@ document.addEventListener("DOMContentLoaded", async () => {
 	const publishBtn = document.querySelector('[data-act="publish"]');
 	const exitBtn = document.querySelector('[data-go="myposts"]');
 
-	const editPostId = new URLSearchParams(window.location.search).get("postId");
-	const isEditMode = Boolean(editPostId && /^\d+$/.test(editPostId));
+	/**
+	 * 게시글 수정 모드 확인
+	 *
+	 * /write             → 새 글 작성
+	 * /write/10          → 게시글 수정
+	 * /write?postId=10   → 게시글 수정
+	 *
+	 * PathVariable 방식 우선 적용
+	 */
+	const pathMatch = window.location.pathname.match(
+	    /^\/write\/(\d+)\/?$/
+	);
 
+	const queryPostId = new URLSearchParams(
+	    window.location.search
+	).get("postId");
+
+	// 수정할 게시글 번호
+	const editPostId = pathMatch
+	    ? pathMatch[1]
+	    : queryPostId;
+
+	// 수정 모드 여부
+	const isEditMode = Boolean(
+	    editPostId && /^[1-9]\d*$/.test(editPostId)
+	);
+
+	// 잘못된 수정 주소에서 새 글이 생성되는 문제 방지
+	if ((pathMatch || queryPostId !== null) && !isEditMode) {
+
+	    alert("올바르지 않은 게시글 번호입니다.");
+
+	    window.location.replace("/my/posts");
+
+	    return;
+	}
+	
 	const MAX_TAGS = 10;
 	const MAX_TAG_LENGTH = 20;
 	const MAX_SUMMARY_LENGTH = 100;

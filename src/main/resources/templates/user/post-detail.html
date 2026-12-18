@@ -13,12 +13,63 @@
 						<b></b>
 						<span class="mut"></span>
 					</span>
-					<span class="row">
-						<button class="link" data-act="edit-post">수정</button>
-						<button class="link" data-act="private-post" data-msg="상태를 전환했어요">비공개 전환</button>
-						<button class="link red" data-act="toast" data-msg="글을 삭제했어요">삭제</button>
-						<button class="link red" data-act="hide-post" style="display:none;">숨김</button>
-					</span>
+					<!-- 게시글 관리 더보기 메뉴 -->
+						<div id="postActionMenu" class="post-action-menu" hidden>
+						
+						    <!-- 더보기 버튼 -->
+						    <button type="button"
+						            id="postMoreButton"
+						            class="post-more-button"
+						            aria-label="게시글 관리"
+						            aria-expanded="false"
+						            aria-controls="postActionList">
+						        ⋮
+						    </button>
+						
+						    <!-- 관리 메뉴 목록 -->
+						    <div id="postActionList"
+						         class="post-action-list"
+						         hidden>
+						
+						        <!-- 작성자 본인 전용 -->
+						        <button type="button"
+						                id="postEditButton"
+						                class="post-action-item"
+						                hidden>
+						            수정
+						        </button>
+						
+						        <button type="button"
+						                id="postStatusButton"
+						                class="post-action-item"
+						                hidden>
+						            비공개 전환
+						        </button>
+						
+						        <button type="button"
+						                id="postDeleteButton"
+						                class="post-action-item post-action-delete"
+						                hidden>
+						            삭제
+						        </button>
+						
+						        <!-- 작성자 기능과 관리자 기능 구분 -->
+						        <div id="postActionDivider"
+						             class="post-action-divider"
+						             hidden>
+						        </div>
+						
+						        <!-- 관리자 전용 -->
+						        <button type="button"
+						                id="postHideButton"
+						                class="post-action-item post-action-admin"
+						                hidden>
+						            관리자 숨김
+						        </button>
+						
+						    </div>
+						
+						</div>
 				</div>
 
 				<div class="row" style="margin:14px 0" id="postMetaTags">

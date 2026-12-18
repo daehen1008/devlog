@@ -1,19 +1,16 @@
-/** 공통 API 호출: 성공하면 data만 반환, 실패하면 서버 메시지로 에러 */
-async function api(url, options = {}) {
-  const res = await fetch(url, {
-    ...options,
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-  });
-  const body = await res.json();
-  if (!body.success) throw new Error(body.message);
-  return body.data;
-}
+/* =========================================================
+ * A-01 회원 관리 (admin-members.js)
+ * - 회원 목록 조회, 회원 정지/해제, 페이징
+ * ========================================================= */
+
+const API_BASE  = '/api/admin/members';
+const PAGE_SIZE = 10;
 
 const STATUS_LABEL = { ACTIVE: '정상', SUSPENDED: '정지', WITHDRAWN: '탈퇴' };
 
 /** [API-401] 회원 목록 불러오기 */
 async function loadMembers(page = 1) {
-  const params = new URLSearchParams({ page, size: 10 });
+  const params = new URLSearchParams({ page, size: PAGE_SIZE });
   const keyword = document.querySelector('#keyword').value.trim();
   const role    = document.querySelector('#roleFilter').value;
   const status  = document.querySelector('#statusFilter').value;
@@ -22,7 +19,7 @@ async function loadMembers(page = 1) {
   if (status)  params.append('status', status);
 
   try {
-    const data = await api(`/api/admin/members?${params}`);
+    const data = await api(`${API_BASE}?${params}`);
     renderRows(data.content);
     renderPager(data.page, data.totalPages);
   } catch (e) {
@@ -55,8 +52,30 @@ function renderRows(members) {
  */
 function manageCell(m) {
   const suspended = m.status === 'SUSPENDED';
-  // TODO [API-403] 버튼 클릭 시 정지·해제 요청
-  return `<button class="btn ${suspended ? 'sec' : 'danger'} s" data-id="${m.memberId}">${suspended ? '해제' : '정지'}</button>`;
+  return `
+  	<button class="btn ${suspended ? 'sec' : 'danger'} s" 
+	data-action="change" 
+	data-id="${m.memberId}" data-status="${suspended ? 'ACTIVE' : 'SUSPENDED'}">${suspended ? '해제' : '정지'}
+	</button>
+	`;
+}
+
+// [API-403] 버튼 클릭 시 정지·해제 요청
+async function changeStatus(memberId, status) {
+	if(status === 'ACTIVE') if (!confirm('선택한 계정의 정지를 해제하시겠습니까?')) return;
+	if(status === 'SUSPENDED') if (!confirm('선택한 계정을 정지하시겠습니까?')) return;
+	
+	try {
+	    await api(`${API_BASE}/`+memberId+`/status`, {
+		  method: 'PATCH',
+		  body: JSON.stringify({
+  		    status: status
+  		  }),
+		});
+	    loadMembers();
+  	} catch (e) {
+	    alert(e.message);
+  	}
 }
 
 /** 페이지 버튼 그리기 (결과가 1페이지 이하여도 항상 표시) */
@@ -71,6 +90,18 @@ function renderPager(page, totalPages) {
   html += `<button ${page >= last ? 'disabled' : ''} onclick="loadMembers(${page + 1})">&gt;</button>`;
   pager.innerHTML = html;
 }
+
+// 회원 정지/헤제 버튼 클릭 (표는 다시 그려지니까 tbody에 위임)
+document.querySelector('#memberRows').addEventListener('click', e => {
+	const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+	const memberId = Number(btn.dataset.id);
+	const status = btn.dataset.status;
+	
+	if (btn.dataset.action === "change") {
+		changeStatus(memberId, status);
+	}
+});
 
 // 검색 버튼, 엔터키, 화면 처음 열릴 때
 document.querySelector('#searchBtn').addEventListener('click', () => loadMembers(1));

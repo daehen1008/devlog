@@ -17,13 +17,28 @@
 		return String(raw).slice(0, 10).replace(/-/g, '.');
 	}
 
+	/**
+	 * 토스트 알림 메시지 표시
+	 * - 기존 타이머 초기화
+	 * - 1.8초 후 자동으로 알림 숨김
+	 */
 	function showToast(msg) {
-		const el = document.querySelector('#toast');
-		if (!el) return;
-		el.textContent = msg;
-		el.classList.add('show');
-		clearTimeout(showToast.timer);
-		showToast.timer = setTimeout(() => el.classList.remove('show'), 1800);
+
+	    const el = document.querySelector('#toast');
+
+	    if (!el) return;
+
+	    el.textContent = msg;
+
+	    el.classList.add('show');
+
+	    // 기존 알림 타이머 초기화
+	    clearTimeout(showToast.timer);
+
+	    // 1.8초 후 알림 자동 종료
+	    showToast.timer = setTimeout(() => {
+	        el.classList.remove('show');
+	    }, 1800);
 	}
 
 	function getToken() {
@@ -129,85 +144,414 @@
 			role: String(sessionStorage.getItem('userRole') || localStorage.getItem('userRole') || '').toUpperCase()
 		};
 	}
-	// 비공개 버튼
-	function findPrivateButton() {
-		return (
-			document.querySelector('[data-act="private-post"]') ||
-			document.querySelector('[data-act="toggle-private"]') ||
-			document.querySelector('[data-act="status-private"]') ||
-			Array.from(document.querySelectorAll('main button')).find((btn) =>
-				btn.textContent.includes('비공개') || btn.textContent.includes('공개 전환')
-			)
-		);
-	}
-	// 숨김 버튼
-	function findAdminHideButton() {
-		return (
-			document.querySelector('[data-act="hide-post"]') ||
-			document.querySelector('[data-act="admin-hide"]') ||
-			Array.from(document.querySelectorAll('main button')).find((btn) => {
-				const text = btn.textContent.trim();
-				return text === '숨김' || text === '보이기' || text.includes('숨김 처리');
-			})
-		);
+
+	/**
+	 * 게시글 관리 메뉴 닫기
+	 */
+	function closePostActionMenu() {
+
+	    const moreButton =
+	        document.getElementById('postMoreButton');
+
+	    const actionList =
+	        document.getElementById('postActionList');
+
+	    if (!moreButton || !actionList) {
+	        return;
+	    }
+
+	    actionList.hidden = true;
+
+	    moreButton.setAttribute('aria-expanded', 'false');
 	}
 
+
+	/**
+	 * 게시글 관리 메뉴 권한 설정
+	 *
+	 * WRITER 본인 글
+	 * - 수정, 비공개 및 공개 전환, 삭제
+	 *
+	 * ADMIN 본인 글
+	 * - 수정, 비공개 및 공개 전환, 삭제
+	 * - 관리자 숨김 및 숨김 해제
+	 *
+	 * ADMIN 타인 글
+	 * - 관리자 숨김 및 숨김 해제
+	 *
+	 * 일반 회원 및 타인 글
+	 * - 관리 메뉴 미표시
+	 */
 	function syncPostActionButtons(post) {
-		const editButton = document.querySelector('[data-act="edit-post"]');
-		const deleteButton = document.querySelector('main button.red');
-		const privateButton = findPrivateButton();
-		const adminHideButton = findAdminHideButton();
 
-		if (privateButton) {
-			const isPrivatePost = String(post?.status || '').toUpperCase() === 'PRIVATE';
-			privateButton.textContent = isPrivatePost ? '공개 전환' : '비공개 전환';
-		}
+	    const menu =
+	        document.getElementById('postActionMenu');
 
-		const isHiddenPost = String(post?.hiddenYn || '').toUpperCase() === 'Y';
-		if (adminHideButton) {
-			adminHideButton.textContent = isHiddenPost ? '보이기' : '숨김';
-		}
+	    const editButton =
+	        document.getElementById('postEditButton');
 
-		const writerButtons = [editButton, privateButton, deleteButton].filter(Boolean);
-		writerButtons.forEach((btn) => {
-			btn.style.display = 'none';
-		});
+	    const statusButton =
+	        document.getElementById('postStatusButton');
 
-		if (adminHideButton) {
-			adminHideButton.style.display = 'none';
-		}
+	    const deleteButton =
+	        document.getElementById('postDeleteButton');
 
-		const me = getCurrentUserFromStorage();
-		const isAdmin = me.role.includes('ADMIN');
+	    const hideButton =
+	        document.getElementById('postHideButton');
 
-		const postAuthorUsername =
-			post.writerUsername ?? post.authorUsername ?? post.username ?? '';
-		const postAuthorId =
-			post.writerId ?? post.authorId ?? post.memberId ?? null;
+	    const divider =
+	        document.getElementById('postActionDivider');
 
-		const isOwnerByUsername =
-			Boolean(me.username) &&
-			Boolean(postAuthorUsername) &&
-			String(me.username) === String(postAuthorUsername);
+	    if (!menu || !editButton || !statusButton ||
+	        !deleteButton || !hideButton || !divider) {
 
-		const isOwnerById =
-			me.id != null &&
-			postAuthorId != null &&
-			String(me.id) === String(postAuthorId);
+	        return;
+	    }
 
-		const isOwner = isOwnerByUsername || isOwnerById;
+	    // 초기화
+	    closePostActionMenu();
 
-		// 명세서 2.2: 글 수정·상태 변경(비공개 전환)·삭제는 본인 글에서만 노출 (ADMIN은 제외)
-		if (isOwner && !isAdmin) {
-			writerButtons.forEach((btn) => {
-				btn.style.display = '';
-			});
-		}
+	    menu.hidden = true;
 
-		// 명세서 2.2 & FR-805: 관리자(ADMIN)는 숨김/보이기 버튼만 노출
-		if (isAdmin && adminHideButton) {
-			adminHideButton.style.display = '';
-		}
+	    editButton.hidden = true;
+	    statusButton.hidden = true;
+	    deleteButton.hidden = true;
+	    hideButton.hidden = true;
+	    divider.hidden = true;
+
+	    // 비로그인 사용자 및 삭제 게시글 제외
+	    if (!getToken() || !post || post.status === 'DELETED') {
+	        return;
+	    }
+
+	    const me = getCurrentUserFromStorage();
+
+	    const role = String(me.role || '')
+	        .toUpperCase()
+	        .replace(/^ROLE_/, '');
+
+	    const isAdmin = role === 'ADMIN';
+
+	    const isWriter = role === 'WRITER';
+
+	    // 게시글 작성자 정보
+	    const postAuthorId =
+	        post.writerId ?? post.authorId ?? post.memberId ?? null;
+
+	    const postAuthorUsername =
+	        post.writerUsername ??
+	        post.authorUsername ??
+	        post.username ??
+	        '';
+
+	    // 회원 번호 우선 비교
+	    const hasMemberIds =
+	        me.id != null && postAuthorId != null;
+
+	    const isOwner = hasMemberIds
+	        ? String(me.id) === String(postAuthorId)
+	        : Boolean(me.username) &&
+	          Boolean(postAuthorUsername) &&
+	          String(me.username) === String(postAuthorUsername);
+
+	    // 작성자 본인 기능 사용 가능 여부
+	    const canManageOwnPost =
+	        isOwner && (isWriter || isAdmin);
+
+	    // 관리자 숨김 여부
+	    const isHidden =
+	        String(post.hiddenYn || '').toUpperCase() === 'Y';
+
+	    // 메뉴 사용 권한이 없는 경우
+	    if (!canManageOwnPost && !isAdmin) {
+	        return;
+	    }
+
+	    // 더보기 버튼 표시
+	    menu.hidden = false;
+
+	    // 1. 작성자 본인 기능
+	    if (canManageOwnPost) {
+
+	        editButton.hidden = false;
+
+	        deleteButton.hidden = false;
+
+	        // 발행 및 비공개 글만 상태 전환 가능
+	        if (post.status === 'PUBLISHED' ||
+	            post.status === 'PRIVATE') {
+
+	            statusButton.hidden = false;
+
+	            statusButton.textContent =
+	                post.status === 'PRIVATE'
+	                    ? '공개 전환'
+	                    : '비공개 전환';
+	        }
+	    }
+
+	    // 2. 관리자 기능
+	    // 본인 글인 경우에도 관리자 기능 표시
+	    if (isAdmin) {
+
+	        hideButton.hidden = false;
+
+	        hideButton.textContent =
+	            isHidden
+	                ? '관리자 숨김 해제'
+	                : '관리자 숨김';
+	    }
+
+	    // 3. 관리자 본인 글에서만 구분선 표시
+	    divider.hidden = !(canManageOwnPost && isAdmin);
+	}
+
+
+	/**
+	 * 게시글 관리 API 요청 처리
+	 *
+	 * - API-105 게시글 상태 변경
+	 * - API-106 게시글 삭제
+	 * - 관리자 숨김 및 숨김 해제
+	 */
+	let isPostActionLoading = false;
+
+	async function requestPostAction(action) {
+
+	    if (isPostActionLoading || !currentPost) {
+	        return;
+	    }
+
+	    const postId = currentPost.id;
+
+	    if (!postId) {
+
+	        showToast('게시글 번호를 확인할 수 없습니다.');
+
+	        return;
+	    }
+
+	    if (!getToken()) {
+
+	        alert('로그인이 필요합니다.');
+
+	        location.href = '/login';
+
+	        return;
+	    }
+
+	    const baseUrl =
+	        '/api/posts/' + encodeURIComponent(postId);
+
+	    let url = baseUrl;
+	    let method = 'PATCH';
+	    let body = null;
+	    let confirmMessage = '';
+	    let successMessage = '';
+	    let failMessage = '';
+
+	    // API 요청별 설정
+	    switch (action) {
+
+	        // 공개 및 비공개 전환
+	        case 'status': {
+
+	            if (currentPost.status !== 'PUBLISHED' &&
+	                currentPost.status !== 'PRIVATE') {
+
+	                showToast('상태를 변경할 수 없는 게시글입니다.');
+
+	                return;
+	            }
+
+	            const isPrivate =
+	                currentPost.status === 'PRIVATE';
+
+	            const nextStatus =
+	                isPrivate ? 'PUBLISHED' : 'PRIVATE';
+
+	            url = baseUrl + '/status';
+
+	            body = {
+	                status: nextStatus
+	            };
+
+	            confirmMessage = isPrivate
+	                ? '이 게시글을 공개하시겠습니까?'
+	                : '이 게시글을 비공개로 전환하시겠습니까?';
+
+	            if (isPrivate && currentPost.hiddenYn === 'Y') {
+
+	                confirmMessage +=
+	                    '\n관리자 숨김 상태는 유지됩니다.';
+	            }
+
+	            successMessage = isPrivate
+	                ? '게시글을 공개했습니다.'
+	                : '게시글을 비공개로 전환했습니다.';
+
+	            failMessage = '게시글 상태 변경에 실패했습니다.';
+
+	            break;
+	        }
+
+	        // 게시글 삭제
+	        case 'delete': {
+
+	            method = 'DELETE';
+
+	            confirmMessage =
+	                '이 게시글을 삭제하시겠습니까?\n' +
+	                '삭제한 게시글은 복구할 수 없습니다.';
+
+	            successMessage = '게시글을 삭제했습니다.';
+
+	            failMessage = '게시글 삭제에 실패했습니다.';
+
+	            break;
+	        }
+
+	        // 관리자 숨김 및 숨김 해제
+	        case 'hide': {
+
+	            const isHidden =
+	                currentPost.hiddenYn === 'Y';
+
+	            url = baseUrl + '/hide';
+
+	            confirmMessage = isHidden
+	                ? '이 게시글의 관리자 숨김을 해제하시겠습니까?'
+	                : '이 게시글을 관리자 권한으로 숨기시겠습니까?';
+
+	            successMessage = isHidden
+	                ? '관리자 숨김을 해제했습니다.'
+	                : '관리자 숨김 처리했습니다.';
+
+	            failMessage =
+	                '관리자 숨김 상태 변경에 실패했습니다.';
+
+	            break;
+	        }
+
+	        default:
+	            return;
+	    }
+
+	    closePostActionMenu();
+
+	    // 사용자 확인
+	    if (!confirm(confirmMessage)) {
+	        return;
+	    }
+
+	    isPostActionLoading = true;
+
+	    const moreButton =
+	        document.getElementById('postMoreButton');
+
+	    if (moreButton) {
+	        moreButton.disabled = true;
+	    }
+
+	    let navigating = false;
+
+	    try {
+
+	        const options = {
+	            method: method,
+	            headers: getAuthHeaders(body !== null),
+	            credentials: 'include'
+	        };
+
+	        if (body !== null) {
+
+	            options.body = JSON.stringify(body);
+	        }
+
+	        const response = await fetch(url, options);
+
+	        const result = await response.json()
+	            .catch(() => null);
+
+	        // 인증 만료
+	        if (response.status === 401) {
+
+	            alert('로그인이 만료되었습니다. 다시 로그인해주세요.');
+
+	            navigating = true;
+
+	            location.replace('/login');
+
+	            return;
+	        }
+
+	        // 권한 부족
+	        if (response.status === 403) {
+
+	            showToast('해당 작업을 수행할 권한이 없습니다.');
+
+	            return;
+	        }
+
+	        // 존재하지 않거나 삭제된 게시글
+	        if (response.status === 404) {
+
+	            showToast('게시글을 찾을 수 없습니다.');
+
+	            navigating = true;
+
+	            setTimeout(() => {
+	                location.replace('/');
+	            }, 1200);
+
+	            return;
+	        }
+
+	        // API 요청 실패
+	        if (!response.ok || !result?.success) {
+
+	            showToast(result?.message || failMessage);
+
+	            return;
+	        }
+
+	        showToast(successMessage);
+
+	        navigating = true;
+
+	        // 삭제 성공 후 내 글 관리로 이동
+	        if (action === 'delete') {
+
+	            setTimeout(() => {
+	                location.replace('/my/posts');
+	            }, 1000);
+
+	            return;
+	        }
+
+	        // 상태 변경 및 관리자 숨김 처리 후
+	        // 최신 게시글 정보 다시 조회
+	        setTimeout(() => {
+	            location.reload();
+	        }, 1000);
+
+	    } catch (error) {
+
+	        console.error('게시글 관리 요청 오류:', error);
+
+	        showToast('처리 결과를 확인할 수 없습니다. 새로고침해주세요.');
+
+	    } finally {
+
+	        if (!navigating) {
+
+	            isPostActionLoading = false;
+
+	            if (moreButton) {
+	                moreButton.disabled = false;
+	            }
+	        }
+	    }
 	}
 
 	function esc(value){
@@ -302,13 +646,22 @@
 		}
 
 		const authorBox = document.querySelector('main .box.row');
+
 		if (authorBox) {
-			const authorB = authorBox.querySelector('b');
-			const authorMut = authorBox.querySelector('.mut');
-			if (authorB) authorB.textContent = writerName;
-			if (authorMut) {
-				authorMut.textContent = post.writerUsername ? `@${post.writerUsername}` : '';
-			}
+		    const authorB = authorBox.querySelector('b');
+		    const authorMut = authorBox.querySelector('.mut');
+
+		    if (authorB) {
+		        authorB.textContent = writerName;
+		    }
+
+		    if (authorMut) {
+		        // [API-014] 탈퇴한 사용자의 기존 아이디 표시 방지
+		        authorMut.textContent =
+		            writerName !== '탈퇴한 사용자' && post.writerUsername
+		                ? `@${post.writerUsername}`
+		                : '';
+		    }
 		}
 
 		const commentHeading = document.querySelector('main h3');
@@ -316,175 +669,146 @@
 			commentHeading.textContent = `${commentCnt}개의 댓글`;
 		}
 
-		const editBtn = document.querySelector('[data-act="edit-post"]');
-		if (editBtn && postId) {
-			editBtn.dataset.postId = postId;
-		}
-
+		// 게시글 관리 메뉴 권한 및 상태 반영
 		syncPostActionButtons(post);
 	}
 
+	/**
+	 * 게시글 상세 화면 이벤트 연결
+	 */
 	function bindActionEvents() {
-		
-		// 태그 클릭 -> 필터링된 메인 목록 이동
-		const tagListEl = document.getElementById('postTagList');
-		if(tagListEl){
-			tagListEl.addEventListener('click', (e) => {
-				const tagBtn = e.target.closest('[data-tag]');
-				if(!tagBtn || !tagListEl.contains(tagBtn)) return;
-				
-				const tag = tagBtn.dataset.tag?.trim();
-				if(!tag) return;
-				
-				location.href = `/?tag=${encodeURIComponent(tag)}`;
-			});
-		}
-		
-		// 작성자 본인: 비공개 <-> 공개 전환
-		const privateBtn = findPrivateButton();
-		if (privateBtn) {
-			privateBtn.removeAttribute('data-act');
-			privateBtn.removeAttribute('data-msg');
 
-			privateBtn.addEventListener('click', async (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				e.stopImmediatePropagation();
+	    // 1. 태그 클릭 시 해당 태그 검색
+	    const tagListEl =
+	        document.getElementById('postTagList');
 
-				const postId = getPostId();
-				if (!postId) return;
+	    if (tagListEl) {
 
-				const currentStatus = String(currentPost?.status || '').toUpperCase();
-				const isPrivate = currentStatus === 'PRIVATE';
-				const nextStatus = isPrivate ? 'PUBLISHED' : 'PRIVATE';
-				const actionLabel = isPrivate ? '공개 전환' : '비공개 전환';
-				const doneLabel = isPrivate ? '공개로 전환했어요.' : '비공개로 전환했어요.';
-				const failLabel = isPrivate ? '공개 전환에 실패했습니다.' : '비공개 전환에 실패했습니다.';
+	        tagListEl.addEventListener('click', (e) => {
 
-				if (!confirm(`이 게시글을 ${actionLabel}할까요?`)) return;
+	            const tagBtn = e.target.closest('[data-tag]');
 
-				try {
-					const res = await fetch(`/api/posts/${postId}/status`, {
-						method: 'PATCH',
-						headers: getAuthHeaders(true),
-						credentials: 'include',
-						body: JSON.stringify({ status: nextStatus })
-					});
-					const result = await res.json().catch(() => ({}));
-					if (!res.ok || result.success === false) {
-						showToast(result.message || failLabel);
-						return;
-					}
-					showToast(doneLabel);
-					init();
-				} catch (err) {
-					console.error('상태 전환 에러:', err);
-					showToast('상태 전환 요청 중 오류가 발생했습니다.');
-				}
-			});
-		}
+	            if (!tagBtn || !tagListEl.contains(tagBtn)) {
+	                return;
+	            }
 
-		// 관리자: 숨김 <-> 보이기 토글
-		const adminHideBtn = findAdminHideButton();
-		if (adminHideBtn) {
-			adminHideBtn.removeAttribute('data-act');
-			adminHideBtn.removeAttribute('data-msg');
+	            const tag = tagBtn.dataset.tag?.trim();
 
-			adminHideBtn.addEventListener('click', async (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				e.stopImmediatePropagation();
+	            if (!tag) {
+	                return;
+	            }
 
-				const postId = getPostId();
-				if (!postId) return;
+	            location.href =
+	                '/?tag=' + encodeURIComponent(tag);
+	        });
+	    }
 
-				const isCurrentlyHidden = String(currentPost?.hiddenYn || '').toUpperCase() === 'Y';
-				const confirmMsg = isCurrentlyHidden
-					? '이 게시글을 다시 보이게 할까요?'
-					: '이 게시글을 숨김 처리할까요?';
-				const doneMsg = isCurrentlyHidden
-					? '게시글을 보이게 했어요.'
-					: '게시글을 숨김 처리했어요.';
-				const failMsg = isCurrentlyHidden
-					? '보이기 처리에 실패했습니다.'
-					: '숨김 처리에 실패했습니다.';
+	    // 2. 게시글 관리 메뉴 요소
+	    const menu =
+	        document.getElementById('postActionMenu');
 
-				if (!confirm(confirmMsg)) return;
+	    const moreButton =
+	        document.getElementById('postMoreButton');
 
-				try {
-					const res = await fetch(`/api/posts/${postId}/hide`, {
-						method: 'PATCH',
-						headers: getAuthHeaders(false),
-						credentials: 'include'
-					});
-					const result = await res.json().catch(() => ({}));
-					if (!res.ok || result.success === false) {
-						showToast(result.message || failMsg);
-						return;
-					}
-					showToast(doneMsg);
-					init();
-				} catch (err) {
-					console.error('숨김 토글 에러:', err);
-					showToast('숨김 상태 변경 요청 중 오류가 발생했습니다.');
-				}
-			});
-		}
+	    const actionList =
+	        document.getElementById('postActionList');
 
-		// 삭제 버튼
-		const deleteBtn = document.querySelector('main button.red');
-		if (deleteBtn) {
-			deleteBtn.removeAttribute('data-act');
-			deleteBtn.removeAttribute('data-msg');
+	    const editButton =
+	        document.getElementById('postEditButton');
 
-			deleteBtn.addEventListener('click', async (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				e.stopImmediatePropagation();
+	    const statusButton =
+	        document.getElementById('postStatusButton');
 
-				const postId = getPostId();
-				if (!postId) return;
-				if (!confirm('이 게시글을 삭제할까요?')) return;
+	    const deleteButton =
+	        document.getElementById('postDeleteButton');
 
-				try {
-					const res = await fetch(`/api/posts/${postId}`, {
-						method: 'DELETE',
-						headers: getAuthHeaders(false),
-						credentials: 'include'
-					});
-					const result = await res.json().catch(() => ({}));
-					if (!res.ok || result.success === false) {
-						showToast(result.message || '삭제 권한이 없거나 처리에 실패했습니다.');
-						return;
-					}
-					showToast('글을 삭제했어요.');
-					setTimeout(() => {
-						location.href = '/';
-					}, 500);
-				} catch (err) {
-					console.error('삭제 요청 에러:', err);
-					showToast('삭제 요청 중 오류가 발생했습니다.');
-				}
-			});
-		}
+	    const hideButton =
+	        document.getElementById('postHideButton');
 
-		// 글 수정 버튼
-		const editBtn = document.querySelector('[data-act="edit-post"]');
-		if (editBtn) {
-			editBtn.addEventListener('click', (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				e.stopImmediatePropagation();
+	    if (!menu || !moreButton || !actionList ||
+	        !editButton || !statusButton ||
+	        !deleteButton || !hideButton) {
 
-				const targetPostId = editBtn.dataset.postId || getPostId();
-				if (!targetPostId) {
-					console.warn('수정할 게시글 ID를 찾지 못했습니다');
-					return;
-				}
+	        return;
+	    }
 
-				location.href = `/write?postId=${encodeURIComponent(targetPostId)}`;
-			});
-		}
+	    // 3. 더보기 메뉴 열기 및 닫기
+	    moreButton.addEventListener('click', () => {
+
+	        if (isPostActionLoading) {
+	            return;
+	        }
+
+	        const willOpen = actionList.hidden;
+
+	        actionList.hidden = !willOpen;
+
+	        moreButton.setAttribute(
+	            'aria-expanded',
+	            String(willOpen)
+	        );
+	    });
+
+	    // 4. 메뉴 외부 클릭 시 닫기
+	    document.addEventListener('click', (e) => {
+
+	        if (!menu.contains(e.target)) {
+
+	            closePostActionMenu();
+	        }
+	    });
+
+	    // 5. ESC 키로 메뉴 닫기
+	    document.addEventListener('keydown', (e) => {
+
+	        if (e.key === 'Escape' && !actionList.hidden) {
+
+	            closePostActionMenu();
+
+	            moreButton.focus();
+	        }
+	    });
+
+	    // 6. 게시글 수정
+	    editButton.addEventListener('click', () => {
+
+	        if (isPostActionLoading || !currentPost) {
+	            return;
+	        }
+
+	        const postId = currentPost.id;
+
+	        if (!postId) {
+
+	            showToast('수정할 게시글 번호를 찾을 수 없습니다.');
+
+	            return;
+	        }
+
+	        closePostActionMenu();
+
+	        // 내 글 관리와 동일한 수정 주소 사용
+	        location.href =
+	            '/write/' + encodeURIComponent(postId);
+	    });
+
+	    // 7. 공개 및 비공개 전환
+	    statusButton.addEventListener('click', () => {
+
+	        requestPostAction('status');
+	    });
+
+	    // 8. 게시글 삭제
+	    deleteButton.addEventListener('click', () => {
+
+	        requestPostAction('delete');
+	    });
+
+	    // 9. 관리자 숨김 및 숨김 해제
+	    hideButton.addEventListener('click', () => {
+
+	        requestPostAction('hide');
+	    });
 	}
 
 	async function init() {

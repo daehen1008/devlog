@@ -41,7 +41,6 @@ public class AdminWriterApplicationController {
             @RequestParam(defaultValue = "PENDING") WriterApplyStatus status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        // TODO [API-404] 
     	return ApiResponse.ok(memberService.getWriterApplications(status, page, size));
     }
 
@@ -50,7 +49,6 @@ public class AdminWriterApplicationController {
     public ApiResponse<AdminDto.WriterApplicationProcessResponse> processApplication(
             @PathVariable Long memberId,
             @Valid @RequestBody AdminDto.WriterApplicationProcessRequest request) {
-        // TODO [API-405] 
     	return ApiResponse.ok(memberService.processWriterApplication(memberId, request));
     }
 }

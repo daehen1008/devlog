@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /** 인증 API DTO (API-001 ~ 003) */
 public class AuthDto {
 
@@ -14,6 +16,7 @@ public class AuthDto {
     }
 
     /** [API-001] 회원가입 요청 */
+    @Schema(name = "SignupRequest", description = "[API-001] 회원가입 요청")
     public record SignupRequest(
             @NotBlank(message = "이메일은 필수입니다.")
             @Email(message = "이메일 형식이 올바르지 않습니다.")
@@ -35,10 +38,12 @@ public class AuthDto {
     }
 
     /** [API-001] 회원가입 응답 */
+    @Schema(name = "SignupResponse", description = "[API-001] 회원가입 응답")
     public record SignupResponse(Long memberId, String username) {
     }
 
     /** [API-002] 로그인 요청 */
+    @Schema(name = "LoginRequest", description = "[API-002] 로그인 요청")
     public record LoginRequest(
 
             // 이메일 필수 입력 및 형식 검증
@@ -52,14 +57,17 @@ public class AuthDto {
     }
 
     /** [API-002] 로그인 응답 */
+    @Schema(name = "LoginResponse", description = "[API-002] 로그인 응답")
     public record LoginResponse(String accessToken, String tokenType, long expiresIn, LoginMember member) {
     }
 
     /** 로그인 응답에 들어가는 회원 정보 */
+    @Schema(name = "AuthLoginMember", description = "로그인 응답에 들어가는 회원 정보")
     public record LoginMember(Long memberId, String username, String nickname, MemberRole role) {
     }
 
     /** [API-003] 이메일·아이디 중복 확인 응답 */
+    @Schema(name = "AuthAvailabilityResponse", description = "[API-003] 이메일·아이디 중복 확인 응답")
     public record AvailabilityResponse(boolean available) {
     }
 }
