@@ -31,7 +31,7 @@ import jakarta.persistence.EntityManager;
 @DataJpaTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-class MemberRepositoryTest {
+class AdminMemberRepositoryTest {
 
     @Autowired
     MemberRepository memberRepository;

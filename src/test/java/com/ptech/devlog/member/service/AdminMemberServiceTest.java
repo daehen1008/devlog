@@ -43,7 +43,7 @@ import com.ptech.devlog.member.repository.MemberRepository;
  * - 작성자 신청 처리(API-404, 405)는 AdminWriterApplicationServiceTest 참고
  */
 @ExtendWith(MockitoExtension.class)
-class MemberServiceTest {
+class AdminMemberServiceTest {
 
     @Mock
     MemberRepository memberRepository;   // 가짜 Repository
