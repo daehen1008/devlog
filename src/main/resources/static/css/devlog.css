@@ -49,6 +49,8 @@ h2{font-size:22px;margin:28px 0 12px}h3{font-size:17px;margin:0 0 12px}
 .card{border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;background:var(--bg);display:flex;flex-direction:column;transition:transform .15s}
 .card:hover{transform:translateY(-3px)}
 .thumb{background:var(--thumb);aspect-ratio:16/8.4;display:grid;place-items:center;color:var(--mut);font-size:12px}
+.thumb:has(img){background:transparent;aspect-ratio:auto;display:block}
+.thumb img{display:block;max-width:100%;max-height:360px;width:auto;height:auto;margin:0 auto;object-fit:contain;border-radius:8px}
 .cb{padding:14px 16px;display:grid;gap:6px;flex:1}.cb b{font-size:16px;line-height:1.35}
 .cf{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-top:1px solid var(--soft);font-size:12px}
 .mini{width:22px;height:22px;border-radius:50%;background:var(--thumb);display:inline-block;vertical-align:middle;margin-right:6px}
