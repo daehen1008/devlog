@@ -2,6 +2,7 @@ package com.ptech.devlog.member.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -13,10 +14,14 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.ptech.devlog.member.entity.Member;
 import com.ptech.devlog.member.entity.MemberRole;
 import com.ptech.devlog.member.entity.MemberStatus;
+import com.ptech.devlog.member.entity.WriterApplyStatus;
 
 import jakarta.persistence.EntityManager;
 
@@ -28,6 +33,7 @@ import jakarta.persistence.EntityManager;
  * - 기존 개발 데이터와 섞이지 않도록 테스트 회원에만 있는 값(rptuser, onlymail, 베타rpt)으로 검색
  */
 @DataJpaTest
+@ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 class MemberRepositoryTest {
 
@@ -181,8 +187,70 @@ class MemberRepositoryTest {
     }
 
     // ===================================================
+    // [API-404] 작성자 신청 상태별 조회
+    // ===================================================
+
+    @Test
+    @DisplayName("[API-404] 신청 상태가 PENDING인 회원만 조회한다")
+    void findByWriterApplyStatus_pending_onlyPending() {
+        // given (setUp 회원: A·C = NONE, B = APPROVED)
+        savePendingMember("rptapply1", LocalDateTime.of(2099, 1, 1, 9, 0));
+        savePendingMember("rptapply2", LocalDateTime.of(2099, 1, 2, 9, 0));
+        em.flush();
+        em.clear();
+
+        // when
+        Page<Member> result = memberRepository.findByWriterApplyStatus(
+                WriterApplyStatus.PENDING, latestApplied());
+
+        // then (DB에 원래 있던 신청자가 섞일 수 있으니 전체 개수는 비교하지 않음)
+        assertThat(result.getContent())
+                .allMatch(m -> m.getWriterApplyStatus() == WriterApplyStatus.PENDING);
+        assertThat(result.getContent())
+                .extracting(Member::getUsername)
+                .contains("rptapply1", "rptapply2")
+                .doesNotContain("rptuserA", "rptuserB", "rptuserC");
+    }
+
+    @Test
+    @DisplayName("[API-404] 최근에 신청한 회원이 먼저 나온다")
+    void findByWriterApplyStatus_sortByAppliedAt_latestFirst() {
+        // given (먼저 저장한 회원이 더 최근에 신청 → 저장 순서가 아니라 신청일로 정렬되는지 확인)
+        savePendingMember("rptnewer", LocalDateTime.of(2099, 1, 2, 9, 0));
+        savePendingMember("rptolder", LocalDateTime.of(2099, 1, 1, 9, 0));
+        em.flush();
+        em.clear();
+
+        // when
+        Page<Member> result = memberRepository.findByWriterApplyStatus(
+                WriterApplyStatus.PENDING, latestApplied());
+
+        // then
+        assertThat(result.getContent())
+                .extracting(Member::getUsername)
+                .startsWith("rptnewer", "rptolder");
+    }
+
+    // ===================================================
     // 테스트 도우미 메서드
     // ===================================================
+
+    /** 신청일 최신순 첫 페이지 (서비스와 같은 정렬) */
+    private Pageable latestApplied() {
+        return PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "writerAppliedAt", "id"));
+    }
+
+    /**
+     * 승인 대기(PENDING) 회원 저장
+     * - 신청일은 applyWriter()에서 현재 시각으로 들어가므로, 원하는 날짜로 바꿔서 저장
+     * - 2099년을 쓰면 DB에 원래 있던 신청자보다 항상 앞에 나옴
+     */
+    private void savePendingMember(String username, LocalDateTime appliedAt) {
+        Member member = createMember(username + "@rpt.test", username, username);
+        member.applyWriter("작가 신청");
+        ReflectionTestUtils.setField(member, "writerAppliedAt", appliedAt);
+        memberRepository.save(member);
+    }
 
     private Member createMember(String email, String username, String nickname) {
         return Member.builder()
