@@ -1,6 +1,7 @@
 package com.ptech.devlog.comment.controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -27,8 +28,6 @@ import lombok.RequiredArgsConstructor;
 /**
  * 댓글 API: 댓글 목록·작성·수정·삭제 (API-201 ~ 204)
  * 응답은 모두 ApiResponse(success, code, message, data) 형식
- *
- * 구현 방법: 각 메서드의 TODO 줄처럼 서비스 메서드를 만들고 호출 결과를 ApiResponse.ok(...)에 담는다.
  */
 @Tag(name = "댓글", description = "댓글 목록·작성·수정·삭제 (API-201 ~ 204)")
 @RestController
@@ -53,11 +52,10 @@ public class CommentController {
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/posts/{postId}/comments")
     public ApiResponse<CommentDto.CreateResponse> createComment(
+            @AuthenticationPrincipal Long loginMemberId,
             @PathVariable Long postId,
             @Valid @RequestBody CommentDto.CreateRequest request) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-202] return ApiResponse.ok(commentService.createComment(loginMemberId, postId, request));
-        return ApiResponse.ok(null);
+        return ApiResponse.ok(commentService.createComment(loginMemberId, postId, request));
     }
 
     @Operation(summary = "[API-203] 댓글 수정", description = "권한: 댓글 작성자 · 오류: 403 FORBIDDEN, 404 COMMENT_NOT_FOUND")

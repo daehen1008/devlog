@@ -119,4 +119,10 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 			+ "WHERE p.id = :postId "
 			+ "AND p.likeCnt > 0")
 	int decreaseLikeCount(@Param("postId") Long postId);
+
+	@Modifying
+	@Query("UPDATE Post p "
+			+ "SET p.commentCnt = p.commentCnt + 1 "
+			+ "WHERE p.id = :postId")
+	int increaseCommentCount(@Param("postId") Long postId);
 }
