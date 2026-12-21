@@ -93,7 +93,7 @@ class CommentServiceTest {
         given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(writer));
 
         Comment parent = mock(Comment.class);
-        given(commentRepository.findById(parentId)).willReturn(Optional.of(parent));
+        given(commentRepository.findByIdAndDeletedYn(parentId, "N")).willReturn(Optional.of(parent));
         given(parent.getParent()).willReturn(null);
         given(parent.getPost()).willReturn(post);
         given(post.getId()).willReturn(postId);
@@ -131,7 +131,7 @@ class CommentServiceTest {
         given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(writer));
 
         Comment parent = mock(Comment.class);
-        given(commentRepository.findById(parentId)).willReturn(Optional.of(parent));
+        given(commentRepository.findByIdAndDeletedYn(parentId, "N")).willReturn(Optional.of(parent));
         given(parent.getParent()).willReturn(mock(Comment.class));
 
         // when & then
@@ -163,7 +163,7 @@ class CommentServiceTest {
         given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(writer));
 
         Comment parent = mock(Comment.class);
-        given(commentRepository.findById(parentId)).willReturn(Optional.of(parent));
+        given(commentRepository.findByIdAndDeletedYn(parentId, "N")).willReturn(Optional.of(parent));
         given(parent.getParent()).willReturn(null);
 
         Post otherPost = mock(Post.class);
@@ -198,7 +198,7 @@ class CommentServiceTest {
         Member writer = mock(Member.class);
         given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(writer));
 
-        given(commentRepository.findById(parentId)).willReturn(Optional.empty());
+        given(commentRepository.findByIdAndDeletedYn(parentId, "N")).willReturn(Optional.empty());
 
         // when & then
         assertThatThrownBy(() -> commentService.createComment(loginMemberId, postId, request))

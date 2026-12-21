@@ -82,9 +82,9 @@ public class CommentService {
         Comment parent = null;
 
         if (parentId != null) {
-            parent = commentRepository.findById(parentId)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.COMMENT_NOT_FOUND));
-
+        	parent = commentRepository.findByIdAndDeletedYn(parentId, "N")
+        	        .orElseThrow(() -> new BusinessException(ErrorCode.COMMENT_NOT_FOUND));
+        	
             if (parent.getParent() != null) {
                 throw new BusinessException(ErrorCode.REPLY_DEPTH_EXCEEDED);
             }
