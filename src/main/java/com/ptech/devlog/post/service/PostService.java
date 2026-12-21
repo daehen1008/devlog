@@ -121,7 +121,7 @@ public class PostService {
 				postPage.getSize(),
 				postPage.getTotalElements(),
 				postPage.getTotalPages(),
-				postPage.isLast()
+				postPage.hasNext()
 			);
     	}
 
