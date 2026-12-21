@@ -32,7 +32,6 @@ public class CategoryController {
     @Operation(summary = "[API-301] 카테고리 목록", description = "권한: 전체 · 사용 중(useYn = Y)인 카테고리만, sortOrder 순")
     @GetMapping
     public ApiResponse<List<CategoryDto.CategoryResponse>> getCategories() {
-        // TODO [API-301] return ApiResponse.ok(categoryService.getCategories());
-        return ApiResponse.ok(null);
+    	return ApiResponse.ok(categoryService.getCategories());
     }
 }

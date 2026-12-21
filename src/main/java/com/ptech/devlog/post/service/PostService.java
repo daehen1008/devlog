@@ -22,6 +22,7 @@
 
 package com.ptech.devlog.post.service;
 
+import com.ptech.devlog.admin.dto.AdminDto;
 import com.ptech.devlog.category.entity.Category;
 import com.ptech.devlog.category.repository.CategoryRepository;
 import com.ptech.devlog.global.exception.BusinessException;
@@ -33,8 +34,12 @@ import com.ptech.devlog.post.dto.PostDto;
 import com.ptech.devlog.post.entity.Post;
 import com.ptech.devlog.post.entity.PostStatus;
 import com.ptech.devlog.post.entity.PostView;
+import com.ptech.devlog.tag.entity.PostTag;
+import com.ptech.devlog.tag.entity.Tag;
 import com.ptech.devlog.post.Repository.PostRepository;
 import com.ptech.devlog.post.Repository.PostViewRepository;
+import com.ptech.devlog.tag.repository.PostTagRepository;
+import com.ptech.devlog.tag.repository.TagRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -58,7 +63,10 @@ public class PostService {
     private final PostViewRepository postViewRepository;
     private final MemberRepository memberRepository;
     private final CategoryRepository categoryRepository;
+    private final PostTagRepository postTagRepository;
+    private final TagRepository tagRepository;
     
+    // GetFeed
     public PageResponse<PostDto.FeedItem> getFeed(
 		String sort,
 		String period,
@@ -88,6 +96,8 @@ public class PostService {
 			String normalizedCategory = (category == null || category.isBlank()) ? null : category.trim();
 			String normalizedUsername = (username == null || username.isBlank()) ? null : username.trim();
 			String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+			String normalizedTag = (tag == null || tag.isBlank())
+					? null : tag.replaceFirst("^#+","").trim().toLowerCase();
 			
 			Pageable pageable = PageRequest.of(pageIndex, size, sortSpec);
 			Page<Post> postPage = postRepository.searchFeed(
@@ -96,6 +106,7 @@ public class PostService {
 				normalizedCategory,
 				normalizedUsername,
 				fromDate,
+				normalizedTag,
 				normalizedKeyword,
 				pageable
 			);
@@ -114,19 +125,38 @@ public class PostService {
 			);
     	}
 
+    // GetPost
     @Transactional
-    public PostDto.DetailResponse getPost(Long postId, Long loginMemberId, String viewerKey) {
-        Post post = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
-                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+    public PostDto.DetailResponse getPost(
+            Long postId,
+            Long loginMemberId,
+            String viewerKey) {
 
-        boolean isAuthor = loginMemberId != null && post.isWrittenBy(loginMemberId);
+        Post post = postRepository
+                .findByIdAndStatusNot(postId, PostStatus.DELETED)
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.POST_NOT_FOUND));
+
+        boolean isAuthor = loginMemberId != null
+                && post.isWrittenBy(loginMemberId);
+
+        // 게시글 상세 조회 권한 검증
+        validatePostReadAccess(post, loginMemberId);
+
         LocalDate today = LocalDate.now();
 
+        // 작성자 본인을 제외하고 조회수 처리
         if (!isAuthor && viewerKey != null && !viewerKey.isBlank()) {
-            boolean alreadyViewed = postViewRepository.existsByPostAndViewerKeyAndViewDate(post, viewerKey, today);
+
+            boolean alreadyViewed = postViewRepository
+                    .existsByPostAndViewerKeyAndViewDate(
+                            post, viewerKey, today);
+
             if (!alreadyViewed) {
+
                 Member viewer = loginMemberId != null
-                        ? memberRepository.findById(loginMemberId).orElse(null)
+                        ? memberRepository.findById(loginMemberId)
+                                .orElse(null)
                         : null;
 
                 PostView postView = PostView.builder()
@@ -135,55 +165,74 @@ public class PostService {
                         .viewerKey(viewerKey)
                         .viewDate(today)
                         .build();
+
                 postViewRepository.save(postView);
+
                 postRepository.incrementViewCnt(post.getId());
             }
         }
 
-        Post refreshed = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
-                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
-        return PostDto.DetailResponse.from(refreshed);
+        // 조회수 변경 후 게시글 재조회
+        Post refreshed = postRepository
+                .findByIdAndStatusNot(postId, PostStatus.DELETED)
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.POST_NOT_FOUND));
+
+        // 재조회한 게시글의 접근 권한 확인
+        validatePostReadAccess(refreshed, loginMemberId);
+
+        // 기존 태그 조회 기능 유지
+        List<String> tags = getTagNamesByPostId(refreshed.getId());
+
+        return PostDto.DetailResponse.from(refreshed, tags);
     }
 
+    // CreatePost
     @Transactional
     public PostDto.CreateResponse createPost(Long loginMemberId, PostDto.CreateRequest request) {
         Member writer = memberRepository.findById(loginMemberId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
 
-        Category category = findCategoryIfPresent(request.categoryId());
+        Category category = findActiveCategoryIfPresent(request.categoryId());
+        String summary = resolveSummary(request.summary(), request.content());
 
         Post post = Post.builder()
                 .writer(writer)
                 .category(category)
                 .title(request.title())
                 .content(request.content())
-                .summary(request.summary())
+                .summary(summary)
                 .thumbnailUrl(request.thumbnailUrl())
                 .status(request.status())
                 .build();
 
         Post saved = postRepository.save(post);
+        syncPostTags(saved, request.tags());
         return PostDto.CreateResponse.from(saved);
     }
 
+    // UpdatePost
     @Transactional
     public PostDto.IdResponse updatePost(Long loginMemberId, Long postId, PostDto.UpdateRequest request) {
         Post post = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
 
         validateOwner(loginMemberId, post);
-        Category category = findCategoryIfPresent(request.categoryId());
+        Category category = resolveCategoryForUpdate(post.getCategory(), request.categoryId());
+        String summary = resolveSummary(request.summary(), request.content());
 
         post.update(
                 category,
                 request.title(),
                 request.content(),
-                request.summary(),
+                summary,
                 request.thumbnailUrl()
         );
+        syncPostTags(post, request.tags());
         return new PostDto.IdResponse(post.getId());
     }
 
+    // ChangeStatus
     @Transactional
     public PostDto.StatusResponse changeStatus(Long loginMemberId, Long postId, PostDto.StatusChangeRequest request) {
         Post post = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
@@ -194,6 +243,7 @@ public class PostService {
         return PostDto.StatusResponse.from(post);
     }
 
+    // DeletePost
     @Transactional
     public Void deletePost(Long loginMemberId, Long postId) {
         Post post = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
@@ -204,20 +254,91 @@ public class PostService {
         return null;
     }
 
-    private Category findCategoryIfPresent(Long categoryId) {
-        if (categoryId == null) {
-            return null;
-        }
-        return categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_AVAILABLE));
-    }
+	// 새 글 작성용: 카테고리 지정 시 존재 + 사용중(Y) 검증
+	private Category findActiveCategoryIfPresent(Long categoryId) {
+		if (categoryId == null) {
+			return null;
+		}
+        Category category = categoryRepository.findById(categoryId)
+        	.orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_AVAILABLE));
 
+        validateCategoryActive(category);
+        return category;
+	}
+
+	// 글 수정용: 기존 카테고리와 같으면 허용, 변경했으면 사용중(Y) 검증
+	private Category resolveCategoryForUpdate(Category currentCategory, Long requestedCategoryId) {
+		if (requestedCategoryId == null) {
+			return currentCategory;
+		}
+
+		Long currentCategoryId = currentCategory != null ? currentCategory.getId() : null;
+		Category category = categoryRepository.findById(requestedCategoryId)
+			.orElseThrow(() -> new BusinessException(ErrorCode.CATEGORY_NOT_AVAILABLE));
+
+		if (!requestedCategoryId.equals(currentCategoryId)) {
+			validateCategoryActive(category);
+		}
+		return category;
+	}
+	
+	// isUsed != true 시 동작
+	private void validateCategoryActive(Category category) {
+		if (!category.isUsed()) {
+			throw new BusinessException(ErrorCode.CATEGORY_NOT_AVAILABLE);
+		}
+	}
+    
+    // ValidateOwner
     private void validateOwner(Long loginMemberId, Post post) {
         if (loginMemberId == null || !post.isWrittenBy(loginMemberId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
     }
     
+    /**
+     * [API-102] 게시글 상세 조회 권한 검증
+     *
+     * - 삭제된 게시글은 모든 사용자 접근 불가
+     * - 작성자 본인은 삭제되지 않은 자신의 글 조회 가능
+     * - 비공개 및 임시저장 게시글은 타인 접근 불가
+     * - 관리자 숨김 처리된 발행 게시글은 관리자 조회 가능
+     * - 접근 불가 시 게시글 존재 여부를 노출하지 않도록 404 반환
+     */
+    private void validatePostReadAccess(Post post, Long loginMemberId) {
+
+        // 1. 삭제된 게시글 접근 차단
+        if (post.isDeleted()) {
+            throw new BusinessException(ErrorCode.POST_NOT_FOUND);
+        }
+
+        // 2. 작성자 본인은 접근 허용
+        if (loginMemberId != null && post.isWrittenBy(loginMemberId)) {
+            return;
+        }
+
+        // 3. 발행 상태가 아닌 게시글은 타인 접근 차단
+        if (post.getStatus() != PostStatus.PUBLISHED) {
+            throw new BusinessException(ErrorCode.POST_NOT_FOUND);
+        }
+
+        // 4. 관리자 숨김 게시글은 관리자만 추가 접근 허용
+        if (post.isHidden()) {
+
+            boolean isAdmin = loginMemberId != null
+                    && memberRepository.findById(loginMemberId)
+                            .map(member -> member.getRole() != null
+                                    && "ADMIN".equals(
+                                            member.getRole().name()))
+                            .orElse(false);
+
+            if (!isAdmin) {
+                throw new BusinessException(ErrorCode.POST_NOT_FOUND);
+            }
+        }
+    }
+    
+    // ValidateAdmin
     private Member validateAdmin(Long loginMemberId) {
     	if(loginMemberId == null) {
     		throw new BusinessException(ErrorCode.FORBIDDEN);
@@ -231,6 +352,7 @@ public class PostService {
     	return member;
     }
     
+    // ToggleHidePost
     @Transactional
     public PostDto.StatusResponse toggleHidePost(Long loginMemberId, Long postId) {
     	Member admin = validateAdmin(loginMemberId);
@@ -242,5 +364,131 @@ public class PostService {
     		post.hide();
     	}
     	return PostDto.StatusResponse.from(post);
+    }
+    
+    /** [API-416] 관리자 글 목록 - 작성일 최신순, 삭제된 글 제외, 숨김 글 포함 */
+    public PageResponse<AdminDto.ContentsPostItem> getPostsForAdmin(String keyword, int page, int size) {
+        String kw = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 1) - 1,                    // 화면은 1부터, JPA는 0부터
+                Math.min(Math.max(size, 1), 50),          // 최대 50개
+                Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+
+        Page<Post> result = postRepository.searchForAdmin(PostStatus.DELETED, kw, pageable);
+        return PageResponse.from(result.map(AdminDto.ContentsPostItem::from));
+    }
+
+    /** [API-411] 관리자 글 숨김·해제 (권한은 SecurityConfig의 /api/admin/** 에서 확인) */
+    @Transactional
+    public void changeHidden(Long postId, boolean hidden) {
+        Post post = postRepository.findByIdAndStatusNot(postId, PostStatus.DELETED)
+                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+
+        if (hidden) {
+            post.hide();
+        } else {
+            post.unhide();
+        }
+    }
+
+    private static final int MAX_SUMMARY_LENGTH = 100;
+    
+    // ResolveSummary
+    private String resolveSummary(String summary, String content) {
+    	if(summary != null && !summary.isBlank()) {
+    		return formatSummaryText(summary, MAX_SUMMARY_LENGTH);
+    	}
+    	
+    	if(content == null || content.isBlank()) {
+    		return null;
+    	}
+    	
+    	String plain = content
+    		.replaceAll("```[\\s\\S]*?```", " ")
+            .replaceAll("`([^`]+)`", "$1")
+            .replaceAll("(?m)^#{1,6}\\s*", "")
+            .replaceAll("[>*_~\\-]+", " ")
+            .replaceAll("\\s+", " ")
+            .trim();
+    	
+    	if(plain.isEmpty()) {
+    		return null;
+    	}
+    	
+    	return formatSummaryText(plain,MAX_SUMMARY_LENGTH);
+    }
+    
+    // FormatSummaryText summary 글자 수 제한
+    private String formatSummaryText(String text, int maxLen) {
+    	String normalized = text.replaceAll("\\s+", " ").trim();
+    	if(normalized.length() <= maxLen) { return normalized; }
+
+    	int cutLimit = Math.max(1, maxLen-3); // "..." 길이를 고려해 최대 100자 안쪽으로 맞춤
+    	String slice = normalized.substring(0,cutLimit);
+    	int lastSpace = slice.lastIndexOf(' ');
+    	
+    	if(lastSpace >= cutLimit / 2) { slice = slice.substring(0, lastSpace); }
+    	
+    	return slice.trim() + "...";
+    }
+
+    // NormalizeTagName
+    private String normalizeTagName(String raw) {
+    	if (raw == null) return "";
+    	String cleaned = raw.replaceFirst("^#+", "").toLowerCase().replaceAll("\\s+", "").trim();
+    	if(cleaned.isEmpty()) return "";
+    	return cleaned.length() > 20 ? cleaned.substring(0, 20) : cleaned;
+    }
+    
+    // NormalizeTags (태그 최대 10개 제한 , 정규화)
+    private List<String> normalizeTags(List<String> rawTags){
+    	if(rawTags == null || rawTags.isEmpty()) { return List.of(); }
+    	
+		return rawTags.stream()
+			.map(this::normalizeTagName)
+			.filter(t -> !t.isEmpty())
+			.distinct()
+			.limit(10)
+			.toList();
+    }
+    
+    // SyncPostTags
+    private void syncPostTags(Post post, List<String> rawTags) {
+
+    	List<String> targetNames = normalizeTags(rawTags);
+    	java.util.Set<String> targetSet = new java.util.LinkedHashSet<>(targetNames);
+    	
+    	List<PostTag> existingPostTags = postTagRepository.findAllByPostId(post.getId());
+    	java.util.Set<String> keptTagNames = new java.util.HashSet<>();
+    	
+    	for(PostTag pt : existingPostTags) {
+    		String existingName = normalizeTagName(pt.getTag().getName());
+    		if(targetSet.contains(existingName)) {
+    			keptTagNames.add(existingName);
+    		} else {
+    			postTagRepository.delete(pt);
+    		}
+    	}
+    	
+    	List<String> toAddNames = targetNames.stream().filter(name -> !keptTagNames.contains(name)).toList();
+    	if(toAddNames.isEmpty()) { return; }
+    	
+    	java.util.Map<String, Tag> existingTagMap = new java.util.HashMap<>();
+    	for(Tag t : tagRepository.findAllByNameIn(toAddNames)) {
+    		existingTagMap.put(normalizeTagName(t.getName()), t);
+    	}
+    	
+    	for(String tagName : toAddNames) {
+    		Tag tag = existingTagMap.get(tagName);
+    		if(tag == null) {
+    			tag = tagRepository.save(Tag.builder().name(tagName).build());
+    		}
+    		postTagRepository.save(PostTag.builder().post(post).tag(tag).build());
+    	}
+    }
+    
+    // GetTagNamesByPostId
+    private List<String> getTagNamesByPostId(Long postId){
+    	return postTagRepository.findAllByPostId(postId).stream().map(pt -> pt.getTag().getName()).toList();
     }
 }

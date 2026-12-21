@@ -2,17 +2,17 @@
 
 작성일: 2026-12-03
 
-> 기본 프로젝트 API 35개입니다 (v1.2에서 팀원 감소로 46개 → 35개로 축소, v1.3에서 회원 역할 변경 제외로 34개, v1.4에서 관리자 카테고리 목록 추가로 35개, 제외 목록은 4.1 참고). 이 문서는 구현 전 설계 기준이고, 구현하면서 springdoc-openapi(Swagger)로 같은 내용을 자동 문서화합니다. 요구사항 ID와 테이블은 요구사항 명세서 v1.4·ERD 설계서 v1.3을 따릅니다.
+> 기본 프로젝트 API 37개입니다 (v1.2에서 팀원 감소로 46개 → 35개로 축소, v1.3에서 회원 역할 변경 제외로 34개, v1.4에서 관리자 카테고리 목록 추가로 35개, v1.5에서 관리자 글 목록 추가로 36개, v1.7에서 관리자 댓글 목록 추가로 37개, 제외 목록은 4.1 참고). 이 문서는 구현 전 설계 기준이고, 구현하면서 springdoc-openapi(Swagger)로 같은 내용을 자동 문서화합니다. 요구사항 ID와 테이블은 요구사항 명세서 v1.6·ERD 설계서 v1.5를 따릅니다.
 
 ## 문서 정보
 
 | 항목       | 내용                                      |
 |------------|-------------------------------------------|
 | 프로젝트명 | DevLog — 개발자 기술 블로그 플랫폼 (가칭) |
-| 문서 버전  | v1.4                                      |
+| 문서 버전  | v1.7                                      |
 | 작성자     | \[이름\]                                  |
 | 검토자     | \[팀원\]                                  |
-| 관련 문서  | 요구사항 명세서 v1.4, ERD 설계서 v1.3     |
+| 관련 문서  | 요구사항 명세서 v1.7, ERD 설계서 v1.6     |
 
 ### 개정 이력
 
@@ -23,6 +23,9 @@
 | v1.2 | 2026-12-09 | 팀원 감소(5명 → 4명)에 따라 기본 범위를 API 46개 → 35개로 축소. API-017·018·022·111·302·303·304·409·410·413·414 제외, 블로그 글 목록(API-022)은 피드(API-101)의 username 조건으로 통합 | 김대현 |
 | v1.3 | 2026-12-10 | 회원 역할 변경(API-402) 제외 (35개 → 34개). 작성자 신청 승인(API-405)과 기능이 겹치고 역할·신청 상태가 어긋날 수 있어, 작성자 지정은 API-405로 일원화 | 김대현 |
 | v1.4 | 2026-12-11 | 관리자 카테고리 목록(API-415) 추가 (34개 → 35개). API-301은 사용 중(useYn = Y)인 카테고리만 내려주므로, 관리자 화면(A-04)에서 사용 중지(N) 카테고리까지 보고 다시 켜거나 수정할 수 있도록 관리자 전용 전체 목록을 둠 | 김대현 |
+| v1.5 | 2026-12-17 | 관리자 글 목록(API-416) 추가 (35개 → 36개). 피드(API-101)는 숨김 글을 내려주지 않으므로, 콘텐츠 관리 화면(A-03)에서 숨김 글까지 조회·검색하고 숨김·해제할 수 있도록 관리자 전용 목록을 둠 (삭제된 글은 제외) | 김대현 |
+| v1.6 | 2026-12-17 | 미정 사항 확정: 삭제된 댓글 수정 시 404(API-203), 댓글 삭제 시 COMMENT_CNT 1 감소(API-204), 회원 정지 사유 제외(API-403). 구현 내용 반영: 오류 코드 이름 추가(API-405~407), 글 삭제(API-105·106)·카테고리 삭제(API-408) 기준, 요청마다 회원을 조회하는 인증 방식과 이유. API 개수 변경 없음 | 김대현 |
+| v1.7 | 2026-12-18 | 관리자 댓글 목록(API-417) 추가 (36개 → 37개). 콘텐츠 관리 화면(A-03)의 댓글 탭에서 모든 글의 댓글을 숨김 댓글까지 조회·검색하고 숨김·해제할 수 있도록 관리자 전용 목록을 둠 (삭제된 댓글은 제외) | 김대현 |
 
 ## 1. 기본 정보
 
@@ -33,6 +36,8 @@
 | 데이터 형식     | JSON (UTF-8). 이미지 업로드만 multipart/form-data               |
 | 인증            | JWT 액세스 토큰, 헤더 Authorization: Bearer {token}, 유효 1시간 |
 | 권한 표기       | 전체(비회원 포함) / 회원(로그인) / WRITER / ADMIN / 본인        |
+
+인증 처리 방식: 요청마다 토큰에서 회원 번호를 꺼내 DB에서 회원을 조회하고, ACTIVE 회원만 현재 ROLE로 인증한다. 토큰에 담긴 권한만 믿으면 정지(API-403)나 작성자 승인(API-405)이 토큰이 만료될 때까지(최대 1시간) 반영되지 않기 때문이다. 요청마다 조회가 한 번 늘어나는 대신 정지와 권한 변경이 바로 적용된다.
 
 ## 2. 공통 규약
 
@@ -112,6 +117,9 @@
 | 409  | ALREADY_APPLIED                      | 이미 작성자 신청이 접수되어 있습니다.        | 중복 신청                   |
 | 409  | INVALID_POST_STATUS_TRANSITION       | 현재 상태에서 변경할 수 없습니다.            | 상태 전환 규칙 위반         |
 | 409  | CATEGORY_IN_USE                      | 게시글이 있는 카테고리는 삭제할 수 없습니다. | 카테고리 삭제               |
+| 409  | DUPLICATE_CATEGORY_NAME              | 이미 사용 중인 카테고리명입니다.             | 카테고리 등록·수정          |
+| 409  | DUPLICATE_CATEGORY_SLUG              | 이미 사용 중인 slug입니다.                   | 카테고리 등록·수정          |
+| 409  | WRITER_APPLY_NOT_PENDING             | 대기 중인 작성자 신청이 없습니다.            | 작성자 신청 승인·반려       |
 | 500  | INTERNAL_ERROR                       | 서버 오류가 발생했습니다.                    | 예상하지 못한 오류          |
 
 v1.2에서 이미지 업로드·신고 기능을 제외해 FILE_TYPE_NOT_ALLOWED, FILE_SIZE_EXCEEDED, ALREADY_REPORTED는 사용하지 않는다 (ErrorCode에는 남아 있음).
@@ -153,6 +161,8 @@ v1.2에서 이미지 업로드·신고 기능을 제외해 FILE_TYPE_NOT_ALLOWED
 | API-406 | 관리자 | 카테고리 등록           | POST   | /api/admin/categories                     | ADMIN                      | FR-804   |
 | API-407 | 관리자 | 카테고리 수정           | PUT    | /api/admin/categories/{categoryId}        | ADMIN                      | FR-804   |
 | API-408 | 관리자 | 카테고리 삭제           | DELETE | /api/admin/categories/{categoryId}        | ADMIN                      | FR-804   |
+| API-416 | 관리자 | 글 목록                 | GET    | /api/admin/posts                          | ADMIN                      | FR-805   |
+| API-417 | 관리자 | 댓글 목록               | GET    | /api/admin/comments                       | ADMIN                      | FR-805   |
 | API-411 | 관리자 | 글 숨김·해제            | PATCH  | /api/admin/posts/{postId}/hidden          | ADMIN                      | FR-805   |
 | API-412 | 관리자 | 댓글 숨김·해제          | PATCH  | /api/admin/comments/{commentId}/hidden    | ADMIN                      | FR-805   |
 
@@ -351,6 +361,8 @@ Request:
 
 DELETE /api/posts/{postId}는 상태를 DELETED로 바꾸는 소프트 삭제다. 응답 200, data null.
 
+API-105에 status = DELETED를 보내도 같은 전환 규칙으로 삭제되며, 어느 API로 삭제해도 DELETED_AT을 기록한다. 화면에서는 삭제에 API-106을 쓴다.
+
 ### 5.7 \[API-107~110\] 좋아요 · 북마크
 
 | API                                  | 성공 응답 data                      | 오류                                  |
@@ -422,38 +434,73 @@ POST /api/posts/{postId}/comments · 회원 — Request: { "content": "...", "pa
 | PATCH /api/comments/{commentId}  | 댓글 작성자                   | { "content": "수정한 내용" } | 403 FORBIDDEN, 404 COMMENT_NOT_FOUND |
 | DELETE /api/comments/{commentId} | 댓글 작성자, 글 작성자, ADMIN | 없음                         | 403 FORBIDDEN, 404 COMMENT_NOT_FOUND |
 
+- 이미 삭제된 댓글을 수정하거나 삭제하면 404 COMMENT_NOT_FOUND를 반환한다.
+- 삭제는 소프트 삭제(DELETED_YN = Y)다. 대댓글이 있으면 "삭제된 댓글입니다."로 남기고, 없으면 목록에서 제외한다.
+- 삭제하면 글의 COMMENT_CNT를 1 줄인다(0 아래로는 내리지 않음). 대댓글이 남아 있어도 1만 줄이고, 대댓글은 그대로 댓글 수에 포함한다.
+
 ### 5.10 \[API-015\] 작성자 신청 · \[API-404~405\] 신청 처리
 
 | API                                                     | Request                                               | 응답 data                                                    | 오류                                                    |
 |---------------------------------------------------------|-------------------------------------------------------|--------------------------------------------------------------|---------------------------------------------------------|
 | POST /api/members/me/writer-application (USER)          | { "reason": "Spring 학습 기록을 공유하고 싶습니다." } | { "status": "PENDING" }                                      | 409 ALREADY_APPLIED, 403 FORBIDDEN (이미 작성자·관리자) |
 | GET /api/admin/writer-applications (ADMIN)              | 쿼리: status(기본 PENDING), page, size                | content\[\]: memberId, username, nickname, reason, appliedAt |                                                         |
-| PATCH /api/admin/writer-applications/{memberId} (ADMIN) | { "approved": true }                                  | { "memberId": 5, "role": "WRITER", "status": "APPROVED" }    | 404 MEMBER_NOT_FOUND, 409 (대기 중인 신청 없음)         |
+| PATCH /api/admin/writer-applications/{memberId} (ADMIN) | { "approved": true }                                  | { "memberId": 5, "role": "WRITER", "status": "APPROVED" }    | 404 MEMBER_NOT_FOUND, 409 WRITER_APPLY_NOT_PENDING      |
 
 ### 5.11 \[API-401, 403\] 회원 관리
 
 | API                                        | Request / 쿼리                                          | 설명                                                                                   |
 |--------------------------------------------|---------------------------------------------------------|----------------------------------------------------------------------------------------|
 | GET /api/admin/members                     | keyword(이메일·아이디·닉네임), role, status, page, size | content\[\]: memberId, email, username, nickname, role, status, createdAt, lastLoginAt |
-| PATCH /api/admin/members/{memberId}/status | { "status": "SUSPENDED", "reason": "스팸 게시" }        | 정지·해제(ACTIVE). 정지된 회원은 로그인 불가                                           |
+| PATCH /api/admin/members/{memberId}/status | { "status": "SUSPENDED" }                               | 정지·해제(ACTIVE). 정지된 회원은 로그인 불가                                           |
+
+정지 사유는 저장할 컬럼이 없어 받지 않는다. 필요해지면 MEMBER 컬럼과 함께 추가한다.
 
 ### 5.12 \[API-415, 406~408\] 카테고리 관리
 
 | API                                       | Request                                                 | 오류                                                           |
 |-------------------------------------------|---------------------------------------------------------|----------------------------------------------------------------|
 | GET /api/admin/categories                 | 없음                                                    | 없음                                                           |
-| POST /api/admin/categories                | { "name": "백엔드", "slug": "backend", "sortOrder": 1 } | 409 (이름·slug 중복)                                           |
-| PUT /api/admin/categories/{categoryId}    | { "name", "slug", "sortOrder", "useYn" }                | 404 CATEGORY_NOT_FOUND                                         |
+| POST /api/admin/categories                | { "name": "백엔드", "slug": "backend", "sortOrder": 1 } | 409 DUPLICATE_CATEGORY_NAME, 409 DUPLICATE_CATEGORY_SLUG       |
+| PUT /api/admin/categories/{categoryId}    | { "name", "slug", "sortOrder", "useYn" }                | 404 CATEGORY_NOT_FOUND, 409 DUPLICATE_CATEGORY_NAME, 409 DUPLICATE_CATEGORY_SLUG |
 | DELETE /api/admin/categories/{categoryId} | 없음                                                    | 409 CATEGORY_IN_USE (글이 있으면 삭제 대신 useYn = N으로 수정) |
 
 GET /api/admin/categories(API-415)는 사용 여부와 관계없이 등록된 카테고리를 모두 sortOrder 순으로 반환한다. 응답 data는 \[{ categoryId, name, slug, sortOrder, useYn }\]이다. 사용 중인 카테고리만 필요한 화면(피드 탭, 글쓰기)은 API-301을 쓴다.
 
-### 5.13 \[API-411~412\] 글·댓글 숨김
+DELETE(API-408)에서 "글이 있음"은 삭제된 글(status = DELETED)까지 포함해 판단한다. 소프트 삭제된 글도 CATEGORY_ID를 계속 참조해 카테고리를 지우면 FK 오류가 나기 때문이다. 그래서 관리자 목록의 글 수(삭제된 글 제외)가 0이어도 409가 나올 수 있다.
+
+### 5.13 \[API-416~417, 411~412\] 콘텐츠 관리 (글·댓글 목록, 글·댓글 숨김)
 
 | API                                          | Request                                            | 설명                                                                                                                                                                          |
 |----------------------------------------------|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| GET /api/admin/posts                         | 쿼리: keyword(제목·본문), page, size               | 글 목록 조회. 아래 설명 참고 |
+| GET /api/admin/comments                      | 쿼리: keyword(댓글 내용), page, size               | 댓글 목록 조회. 아래 설명 참고 |
 | PATCH /api/admin/posts/{postId}/hidden       | { "hidden": true }                                 | 관리자가 직접 숨김·해제                                                                                                                                                      |
 | PATCH /api/admin/comments/{commentId}/hidden | { "hidden": true }                                 |                                                                                                                                                                               |
+
+GET /api/admin/posts(API-416)는 관리자 콘텐츠 관리 화면(A-03)의 글 목록이다.
+
+| 쿼리       | 타입    | 기본값 | 설명                                                              |
+|------------|---------|--------|-------------------------------------------------------------------|
+| keyword    | String  |        | 제목·본문 검색. 없거나 공백이면 전체 조회                         |
+| page, size | Integer | 1, 10  | 2.2 공통 페이징 규칙 (size 최대 50)                               |
+
+- 삭제된 글(status = DELETED)은 제외하고, 숨김 글(hidden = true)은 포함한다. 피드(API-101)는 숨김 글을 내려주지 않아 관리자 화면에서 숨김을 해제할 수 없으므로 전용 목록을 둔다.
+- 최신 작성일 순(createdAt 내림차순, 같으면 postId 내림차순)으로 정렬한다.
+- 응답 data는 2.2 페이징 형식이고, content\[\]는 { postId, title, writerUsername, writerNickname, status, hidden, createdAt }이다. 본문은 내려주지 않는다.
+- 오류: 401 UNAUTHORIZED(비로그인), 403 FORBIDDEN(ADMIN 아님)
+
+GET /api/admin/comments(API-417)는 같은 화면(A-03)의 댓글 탭 목록이다.
+
+| 쿼리       | 타입    | 기본값 | 설명                                                              |
+|------------|---------|--------|-------------------------------------------------------------------|
+| keyword    | String  |        | 댓글 내용 검색. 없거나 공백이면 전체 조회                         |
+| page, size | Integer | 1, 10  | 2.2 공통 페이징 규칙 (size 최대 50)                               |
+
+- 삭제된 댓글(deletedYn = Y)은 제외하고, 숨김 댓글(hidden = true)은 포함한다. 대댓글도 계층 없이 한 줄씩 내려준다.
+- 댓글 목록(API-201)은 글 하나의 댓글만 내려주고 숨김 댓글은 내용을 숨김 문구로 바꾸므로, 모든 글의 댓글을 원래 내용으로 확인하는 전용 목록을 둔다.
+- 최신 작성일 순(createdAt 내림차순, 같으면 commentId 내림차순)으로 정렬한다.
+- 응답 data는 2.2 페이징 형식이고, content\[\]는 { commentId, postId, content, writerUsername, writerNickname, hidden, createdAt }이다.
+- 오류: 401 UNAUTHORIZED(비로그인), 403 FORBIDDEN(ADMIN 아님)
 
 ### 5.14 나머지 조회 API 응답 요약
 

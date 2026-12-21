@@ -48,7 +48,17 @@ spring:
         jdbc:
           time_zone: Asia/Seoul                # DB에 날짜·시간을 저장/조회할 때 한국 시간 기준
 
-# ---------------- 로그 설정 ----------------
+# ---------------- Servlet(파일 업로드) 설정 26.12.17 ---------------- 
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+#---------------- File(업로드 경로) 설정 26.12.17 ---------------- 
+file:
+  upload-dir: C:/devlog_img
+
+# ---------------- 로그 설정 ---------------- 
 logging:
   level:
     org.hibernate.SQL: debug                   # JPA가 실행하는 SQL을 콘솔에 출력

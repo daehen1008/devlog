@@ -1,14 +1,18 @@
 package com.ptech.devlog.member.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,6 +28,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.ptech.devlog.admin.dto.AdminDto;
+import com.ptech.devlog.global.exception.BusinessException;
+import com.ptech.devlog.global.exception.ErrorCode;
 import com.ptech.devlog.global.response.PageResponse;
 import com.ptech.devlog.member.entity.Member;
 import com.ptech.devlog.member.entity.MemberRole;
@@ -31,12 +37,13 @@ import com.ptech.devlog.member.entity.MemberStatus;
 import com.ptech.devlog.member.repository.MemberRepository;
 
 /**
- * MemberService 단위 테스트
+ * MemberService 단위 테스트 - 관리자 회원 관리 (API-401, 403)
  * - Spring 없이 실행 (MockitoExtension)
  * - MemberRepository는 가짜(Mock)로 대체 → DB 없이 서비스 로직만 검증
+ * - 작성자 신청 처리(API-404, 405)는 AdminWriterApplicationServiceTest 참고
  */
 @ExtendWith(MockitoExtension.class)
-class MemberServiceTest {
+class AdminMemberServiceTest {
 
     @Mock
     MemberRepository memberRepository;   // 가짜 Repository
@@ -185,6 +192,135 @@ class MemberServiceTest {
         assertThat(capturePageable().getPageSize()).isEqualTo(1);
     }
 
+    @Test
+    @DisplayName("[API-401] 한 페이지 크기가 정확히 50이면 50으로 조회한다 (경계값)")
+    void getMembersForAdmin_size50_keeps50() {
+        // given
+        givenEmptyResult();
+
+        // when
+        memberService.getMembersForAdmin(null, null, null, 1, 50);
+
+        // then
+        assertThat(capturePageable().getPageSize()).isEqualTo(50);
+    }
+
+    @Test
+    @DisplayName("[API-401] 한 페이지 크기가 51이면 50으로 제한한다 (경계값)")
+    void getMembersForAdmin_size51_limitedTo50() {
+        // given
+        givenEmptyResult();
+
+        // when
+        memberService.getMembersForAdmin(null, null, null, 1, 51);
+
+        // then
+        assertThat(capturePageable().getPageSize()).isEqualTo(50);
+    }
+
+    @Test
+    @DisplayName("[API-401] 응답 필드 8개가 회원 정보와 같다")
+    void getMembersForAdmin_found_mapsAllFields() {
+        // given
+        LocalDateTime createdAt = LocalDateTime.of(2026, 12, 1, 9, 0);
+        LocalDateTime lastLoginAt = LocalDateTime.of(2026, 12, 18, 10, 30);
+
+        Member member = createMember(1L, "user1");
+        ReflectionTestUtils.setField(member, "createdAt", createdAt);
+        ReflectionTestUtils.setField(member, "lastLoginAt", lastLoginAt);
+
+        given(memberRepository.searchForAdmin(any(), any(), any(), any(Pageable.class)))
+                .willReturn(new PageImpl<>(List.of(member), PageRequest.of(0, 10), 1));
+
+        // when
+        AdminDto.MemberItem item =
+                memberService.getMembersForAdmin(null, null, null, 1, 10).content().get(0);
+
+        // then
+        assertThat(item.memberId()).isEqualTo(1L);
+        assertThat(item.email()).isEqualTo("user1@test.com");
+        assertThat(item.username()).isEqualTo("user1");
+        assertThat(item.nickname()).isEqualTo("user1닉네임");
+        assertThat(item.role()).isEqualTo(MemberRole.USER);
+        assertThat(item.status()).isEqualTo(MemberStatus.ACTIVE);
+        assertThat(item.createdAt()).isEqualTo(createdAt);
+        assertThat(item.lastLoginAt()).isEqualTo(lastLoginAt);
+    }
+
+    // ===================================================
+    // [API-403] 관리자 회원 정지·해제 - changeStatus
+    // ===================================================
+
+    @Test
+    @DisplayName("[API-403] SUSPENDED로 요청하면 회원이 정지된다")
+    void changeStatus_suspended_memberSuspended() {
+        // given
+        Member member = createMember(1L, "user1");
+        given(memberRepository.findById(1L)).willReturn(Optional.of(member));
+
+        // when
+        memberService.changeStatus(1L, MemberStatus.SUSPENDED);
+
+        // then (save()를 부르지 않고 변경 감지로 저장되므로, 회원 객체의 상태를 확인)
+        assertThat(member.getStatus()).isEqualTo(MemberStatus.SUSPENDED);
+    }
+
+    @Test
+    @DisplayName("[API-403] ACTIVE로 요청하면 정지가 해제된다")
+    void changeStatus_active_memberActivated() {
+        // given
+        Member member = createMember(1L, "user1");
+        member.suspend();
+        given(memberRepository.findById(1L)).willReturn(Optional.of(member));
+
+        // when
+        memberService.changeStatus(1L, MemberStatus.ACTIVE);
+
+        // then
+        assertThat(member.getStatus()).isEqualTo(MemberStatus.ACTIVE);
+    }
+
+    @Test
+    @DisplayName("[API-403] WITHDRAWN으로 요청하면 400 INVALID_INPUT 예외가 발생하고 상태는 그대로다")
+    void changeStatus_withdrawn_throwsInvalidInput() {
+        // given
+        Member member = createMember(1L, "user1");
+        given(memberRepository.findById(1L)).willReturn(Optional.of(member));
+
+        // when & then
+        assertBusinessException(
+                () -> memberService.changeStatus(1L, MemberStatus.WITHDRAWN),
+                ErrorCode.INVALID_INPUT);
+        assertThat(member.getStatus()).isEqualTo(MemberStatus.ACTIVE);
+    }
+
+    @Test
+    @DisplayName("[API-403] 이미 탈퇴한 회원이면 400 INVALID_INPUT 예외가 발생하고 상태는 그대로다")
+    void changeStatus_withdrawnMember_throwsInvalidInput() {
+        // given
+        Member member = createMember(1L, "user1");
+        member.withdraw();
+        given(memberRepository.findById(1L)).willReturn(Optional.of(member));
+
+        // when & then
+        assertBusinessException(
+                () -> memberService.changeStatus(1L, MemberStatus.ACTIVE),
+                ErrorCode.INVALID_INPUT);
+        assertThat(member.getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
+    }
+
+    @Test
+    @DisplayName("[API-403] 없는 회원이면 404 MEMBER_NOT_FOUND 예외가 발생한다")
+    void changeStatus_memberNotFound_throwsNotFound() {
+        // given
+        given(memberRepository.findById(999L)).willReturn(Optional.empty());
+
+        // when & then
+        assertBusinessException(
+                () -> memberService.changeStatus(999L, MemberStatus.SUSPENDED),
+                ErrorCode.MEMBER_NOT_FOUND);
+    }
+
     // ===================================================
     // 테스트 도우미 메서드
     // ===================================================
@@ -199,6 +335,14 @@ class MemberServiceTest {
                 .build();
         ReflectionTestUtils.setField(member, "id", id);
         return member;
+    }
+
+    /** 예외 종류(BusinessException)와 ErrorCode까지 확인 */
+    private void assertBusinessException(ThrowingCallable action, ErrorCode expected) {
+        assertThatThrownBy(action)
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(expected);
     }
 
     /** Repository가 빈 결과를 돌려주도록 설정 */

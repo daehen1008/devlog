@@ -4,7 +4,14 @@
 	const tabs = document.querySelectorAll('.tab[data-sort]');
 	const searchInput = document.querySelector('input.search[data-act="search"]');
 	const pager = document.querySelector('.pager');
-
+	const initialTag = (new URLSearchParams(location.search)
+		.get('tag') || '')
+		.replace(/^#+/, '')
+		.trim()
+		.toLowerCase();
+		
+	if (!grid) return;
+	
 	grid.addEventListener('click', (e) => {
 		const card = e.target.closest('.card[data-post]');
 		if (!card) return;
@@ -13,7 +20,6 @@
 		location.href = `/posts/${postId}`;
 	});	
 	
-	if (!grid) return;
 
 	// 화면 카테고리 칩 텍스트 -> DB category.slug 매핑
 	const CATEGORY_SLUG_MAP = {
@@ -30,6 +36,7 @@
 		sort: 'latest',
 		period: 'week',
 		categorySlug: null,
+		tag: initialTag,
 		keyword: new URLSearchParams(location.search).get('keyword') || '',
 		page: 1, // API-101 기본값 1
 		size: 10
@@ -122,6 +129,8 @@
 	}
 
 	async function fetchFeed() {
+		syncActiveTagBanner();
+		
 		const params = new URLSearchParams({
 			sort: state.sort,
 			page: String(state.page),
@@ -137,7 +146,10 @@
 		if (state.keyword.trim()) {
 			params.set('keyword', state.keyword.trim());
 		}
-
+		if(state.tag){
+			params.set('tag', state.tag);
+		}
+		
 		try {
 			const res = await fetch('/api/posts?' + params.toString());
 			const result = await res.json();
@@ -157,6 +169,39 @@
 		} catch (err) {
 			showToast('게시글 목록 조회 중 오류가 발생했습니다.');
 		}
+	}
+	
+	function syncActiveTagBanner(){
+		const chipRow = document.querySelector('.chip[data-cat]')?.parentElement;
+		if(!chipRow) return;
+		
+		let tagBadge = document.getElementById('activeTagFilter');
+		if(!state.tag){
+			if(tagBadge) tagBadge.remove();
+			return;
+		}
+		
+		if(!tagBadge){
+			tagBadge = document.createElement('button');
+			tagBadge.type= 'button';
+			tagBadge.id = 'activeTagFilter';
+			tagBadge.className = 'chip on';
+			tagBadge.style.marginLeft = 'auto';
+			tagBadge.title = '태그 필터 해제';
+			tagBadge.addEventListener('click', () => {
+				state.tag = '';
+				state.page = 1;
+				
+				const url = new URL(location.href);
+				url.searchParams.delete('tag');
+				history.replaceState(null, '', url.pathname + url.search);
+				
+				// syncActiveTagBanner();
+				fetchFeed();
+			});
+			chipRow.appendChild(tagBadge);
+		}
+		tagBadge.textContent = `#${state.tag} ×`;
 	}
 
 	tabs.forEach((tab) => {

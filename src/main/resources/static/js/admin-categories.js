@@ -1,6 +1,6 @@
 /* =========================================================
- * A-03 카테고리 관리 (admin-categories.js)
- * - 탭(대기/승인/반려) 전환, 목록 조회, 승인/반려, 페이징
+ * A-04 카테고리 관리 (admin-categories.js)
+ * - 카테고리 추가/삭제/사용 여부 변경
  * ========================================================= */
 
 const API_BASE  = '/api/admin/categories';
@@ -8,7 +8,7 @@ const API_BASE  = '/api/admin/categories';
 let categoriesList = [];
 
 /** [API-415] 관리자 카테고리 목록 불러오기 */
-async function loadcategories() {
+async function loadCategories() {
 	try {
 	    const data = await api(`${API_BASE}`);
 		categoriesList = data;
@@ -72,7 +72,7 @@ async function createCategory() {
 		});
 		document.querySelector('#categoryName').value = '';
 		document.querySelector('#categorySlug').value = '';
-	    loadcategories();
+	    loadCategories();
   	} catch (e) {
 	    alert(e.message);
   	}
@@ -94,7 +94,7 @@ async function updateCategory(categoryId) {
 		    useYn: category.useYn === 'Y' ? 'N' : 'Y',   
 		  }),
 		});
-	    loadcategories();
+	    loadCategories();
   	} catch (e) {
 	    alert(e.message);
   	}
@@ -109,7 +109,7 @@ async function deleteCategory(categoryId) {
 	    await api(`${API_BASE}/`+categoryId, {
 		  method: 'DELETE',
 		});
-	    loadcategories();
+	    loadCategories();
   	} catch (e) {
 	    alert(e.message);
   	}
@@ -131,5 +131,5 @@ document.querySelector('#categoryList').addEventListener('click', e => {
 // 카테고리 추가 버튼
 document.querySelector('#createCategory').addEventListener('click', () => createCategory());
 // 화면 처음 열릴 때 카테고리 목록 조회
-loadcategories();
+loadCategories();
 	

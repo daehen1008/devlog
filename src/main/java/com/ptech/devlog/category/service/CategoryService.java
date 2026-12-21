@@ -25,6 +25,15 @@ import lombok.RequiredArgsConstructor;
 public class CategoryService {
 	
 	private final CategoryRepository categoryRepository;
+
+	/** [API-301] 카테고리 목록 - 사용중(useYn = Y)인 카테고리만, sortOrder 순 **/
+	public List<CategoryDto.CategoryResponse> getCategories(){
+		return categoryRepository.findAllByUseYnOrderBySortOrderAsc("Y")
+								 .stream()
+								 .map(CategoryDto.CategoryResponse::from)
+								 .toList();
+	}
+	
 	
 	/** [API-415] 관리자 카테고리 목록 - keyword(이메일·아이디·닉네임), role, status 조건 검색 */
     public List<CategoryDto.AdminCategoryItem> getAdminCategories() {
