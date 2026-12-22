@@ -4,15 +4,34 @@
 	const tabs = document.querySelectorAll('.tab[data-sort]');
 	const searchInput = document.querySelector('input.search[data-act="search"]');
 	const pager = document.querySelector('.pager');
-	const FEED_PAGE_KEY = 'devlog.feed.page'; // 현재 피드 페이지 저장
+
+	if (!grid) return;
+
+	const FEED_PAGE_KEY = 'devlog.feed.page';
+	const BLOCK_SIZE = 10;
 	const searchParams = new URLSearchParams(location.search);
 	const initialTag = (searchParams.get('tag') || '')
 		.replace(/^#+/, '')
 		.trim()
 		.toLowerCase();
 
-	if (!grid) return;
+	// 화면 카테고리 칩 텍스트 -> DB category.slug 매핑
+	const CATEGORY_SLUG_MAP = {
+		'전체': null,
+		'백엔드': 'back_end',
+		'프론트엔드': 'front_end',
+		'DevOps': 'devops',
+		'CS': 'cs',
+		'AI·데이터': 'ai_data',
+		'커리어·회고': 'career_retrospective'
+	};
 
+	console.log({
+		href: location.href,
+		storage: sessionStorage.getItem('devlog.feed.page'),
+		brand: document.querySelector('brand, header a')?.outerHTML
+	});
+	
 	function getInitialPage() {
 		const fromQuery = Number(searchParams.get('page'));
 		if (Number.isInteger(fromQuery) && fromQuery >= 1) {
@@ -27,23 +46,12 @@
 		return 1;
 	}
 
-	// 화면 카테고리 칩 텍스트 -> DB category.slug 매핑
-	const CATEGORY_SLUG_MAP = {
-		'전체': null,
-		'백엔드': 'back_end',
-		'프론트엔드': 'front_end',
-		'DevOps': 'devops',
-		'CS': 'cs',
-		'AI·데이터': 'ai_data',
-		'커리어·회고': 'career_retrospective'
-	};
-
 	const state = {
 		sort: 'latest',
 		period: 'week',
 		categorySlug: null,
 		tag: initialTag,
-		keyword: searchParams.get('keyword') || '',
+		keyword: (searchParams.get('keyword') || '').trim(),
 		page: getInitialPage(),
 		size: 9
 	};
@@ -52,23 +60,6 @@
 		const safePage = Math.max(Number(page) || 1, 1);
 		state.page = safePage;
 		sessionStorage.setItem(FEED_PAGE_KEY, String(safePage));
-
-		const url = new URL(location.href);
-		url.searchParams.set('page', String(safePage));
-		history.replaceState({ page: safePage }, '', url.pathname + url.search);
-	}
-
-	grid.addEventListener('click', (e) => {
-		const card = e.target.closest('.card[data-post]');
-		if (!card) return;
-		const postId = card.dataset.post;
-		if (!postId) return;
-		persistPage(state.page);
-		location.href = `/posts/${postId}`;
-	});
-
-	if (searchInput && state.keyword) {
-		searchInput.value = state.keyword;
 	}
 
 	function showToast(msg) {
@@ -132,8 +123,6 @@
 		}).join('');
 	}
 
-	const BLOCK_SIZE = 10; // 한 구간에 총 몇 페이지 인지
-
 	function renderPager(pageData) {
 		if (!pager || !pageData) return;
 
@@ -149,10 +138,7 @@
 			? pageData.page
 			: (typeof pageData.number === 'number' ? pageData.number + 1 : state.page);
 		const current = Math.min(Math.max(rawPage, 1), computedTotalPages);
-
-		if (current !== state.page) {
-			persistPage(current);
-		}
+		state.page = current;
 
 		const blockIndex = Math.floor((current - 1) / BLOCK_SIZE);
 		const startPage = blockIndex * BLOCK_SIZE + 1;
@@ -178,6 +164,38 @@
 		}
 
 		pager.innerHTML = items.join('');
+	}
+
+	function syncActiveTagBanner() {
+		const chipRow = document.querySelector('.chip[data-cat]')?.parentElement;
+		if (!chipRow) return;
+
+		let tagBadge = document.getElementById('activeTagFilter');
+		if (!state.tag) {
+			if (tagBadge) tagBadge.remove();
+			return;
+		}
+
+		if (!tagBadge) {
+			tagBadge = document.createElement('button');
+			tagBadge.type = 'button';
+			tagBadge.id = 'activeTagFilter';
+			tagBadge.className = 'chip on';
+			tagBadge.style.marginLeft = 'auto';
+			tagBadge.title = '태그 필터 해제';
+			tagBadge.addEventListener('click', () => {
+				state.tag = '';
+				persistPage(1);
+
+				const url = new URL(location.href);
+				url.searchParams.delete('tag');
+				history.replaceState(null, '', url.pathname + url.search);
+
+				fetchFeed();
+			});
+			chipRow.appendChild(tagBadge);
+		}
+		tagBadge.textContent = `#${state.tag} ×`;
 	}
 
 	async function fetchFeed() {
@@ -223,37 +241,21 @@
 		}
 	}
 
-	function syncActiveTagBanner() {
-		const chipRow = document.querySelector('.chip[data-cat]')?.parentElement;
-		if (!chipRow) return;
+	grid.addEventListener('click', (e) => {
+		const card = e.target.closest('.card[data-post]');
+		if (!card) return;
+		const postId = card.dataset.post;
+		if (!postId) return;
+		persistPage(state.page);
+		location.href = `/posts/${postId}`;
+	});
 
-		let tagBadge = document.getElementById('activeTagFilter');
-		if (!state.tag) {
-			if (tagBadge) tagBadge.remove();
-			return;
-		}
-
-		if (!tagBadge) {
-			tagBadge = document.createElement('button');
-			tagBadge.type = 'button';
-			tagBadge.id = 'activeTagFilter';
-			tagBadge.className = 'chip on';
-			tagBadge.style.marginLeft = 'auto';
-			tagBadge.title = '태그 필터 해제';
-			tagBadge.addEventListener('click', () => {
-				state.tag = '';
-				persistPage(1);
-
-				const url = new URL(location.href);
-				url.searchParams.delete('tag');
-				history.replaceState(null, '', url.pathname + url.search);
-
-				fetchFeed();
-			});
-			chipRow.appendChild(tagBadge);
-		}
-		tagBadge.textContent = `#${state.tag} ×`;
-	}
+	document.addEventListener('click', (e) => {
+		const logoBtn = e.target.closest('header .logo[data-go="feed"], [data-reset-feed-page]');
+		if(!logoBtn) return;
+		sessionStorage.removeItem(FEED_PAGE_KEY);
+		state.page = 1;
+	});
 
 	tabs.forEach((tab) => {
 		tab.addEventListener('click', () => {
@@ -277,6 +279,9 @@
 	});
 
 	if (searchInput) {
+		if (state.keyword) {
+			searchInput.value = state.keyword;
+		}
 		searchInput.addEventListener('keydown', (e) => {
 			if (e.key === 'Enter') {
 				e.preventDefault();
@@ -286,6 +291,45 @@
 			}
 		});
 	}
+	
+	const headerSearchInput = document.querySelector('input[data-act="hsearch"]');
+	if(headerSearchInput){
+		if(state.keyword && !headerSearchInput.value){
+			headerSearchInput.value = state.keyword;
+		}
+		headerSearchInput.addEventListener('keydown', (e) => {
+			if(e.key !== 'Enter') return;
+			e.preventDefault();
+			
+			const kw = headerSearchInput.value.trim();
+			persistPage(1);
+			
+			const isFeedPage = location.pathname === '/feed' || location.pathname === '/';
+			if(!isFeedPage){
+				const targetUrl = new URL('/feed', location.origin);
+				if(kw) targetUrl.searchParams.set('keyword', kw);
+				location.href = targetUrl.toString();
+				return;
+			}
+			
+			state.keyword = kw;
+			if(searchInput) searchInput.value = kw;
+			fetchFeed();
+		});
+	}
+	
+	document.addEventListener('ketdown', (e) => {
+		if(e.key !== 'Backspace') return;
+		const tag = e.target?.tagName;
+		const isEditable = e.target?.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+		
+		if(isEditable) return;
+		if(state.page <= 1) return;
+		
+		e.preventDefault();
+		persistPage(1);
+		fetchFeed();
+	});
 
 	if (pager) {
 		pager.addEventListener('click', (e) => {
@@ -300,8 +344,9 @@
 	}
 
 	window.addEventListener('pageshow', (event) => {
+		if (!event.persisted) return;
 		const savedPage = getInitialPage();
-		if (event.persisted || savedPage !== state.page) {
+		if (savedPage !== state.page) {
 			state.page = savedPage;
 			fetchFeed();
 		}
