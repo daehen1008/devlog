@@ -153,6 +153,8 @@ public class PostService {
                             post, viewerKey, today);
 
             if (!alreadyViewed) {
+            	
+            	postRepository.incrementViewCnt(post.getId());
 
                 Member viewer = loginMemberId != null
                         ? memberRepository.findById(loginMemberId)
@@ -167,8 +169,6 @@ public class PostService {
                         .build();
 
                 postViewRepository.save(postView);
-
-                postRepository.incrementViewCnt(post.getId());
             }
         }
 
