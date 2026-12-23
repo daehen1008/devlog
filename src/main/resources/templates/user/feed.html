@@ -39,5 +39,17 @@
 		<div th:replace="~{layout/fragments :: toast}"></div>
 		<script th:src="@{/js/devlog.js}"></script>
 		<script th:src="@{/js/feed.js}"></script>
+		<script>
+			document.addEventListener('click', (e) => {
+				const logoBtn = e.target.closest('geader .logo[data-go="feed"], [data-reset-feed-page]');
+				if(!logoBtn) return;
+				sessionStorage.removeItem('devlog.feed.page');
+				if(location.pathname === '/feed' || location.pathname === '/'){
+					const cleanUrl = new URL(location.href);
+					cleanUrl.searchParams.delete('page');
+					history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search);
+				}
+			},true);
+		</script>
 	</body>
 </html>

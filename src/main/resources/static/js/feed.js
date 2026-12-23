@@ -4,22 +4,15 @@
 	const tabs = document.querySelectorAll('.tab[data-sort]');
 	const searchInput = document.querySelector('input.search[data-act="search"]');
 	const pager = document.querySelector('.pager');
-	const initialTag = (new URLSearchParams(location.search)
-		.get('tag') || '')
+
+	if (!grid) return;
+	FEED_PAGE_KEY = 'devlog.feed.page';
+	const BLOCK_SIZE = 10;
+	const searchParams = new URLSearchParams(location.search);
+	const initialTag = (searchParams.get('tag') || '')
 		.replace(/^#+/, '')
 		.trim()
 		.toLowerCase();
-		
-	if (!grid) return;
-	
-	grid.addEventListener('click', (e) => {
-		const card = e.target.closest('.card[data-post]');
-		if (!card) return;
-		const postId = card.dataset.post;
-		if (!postId) return;
-		location.href = `/posts/${postId}`;
-	});	
-	
 
 	// 화면 카테고리 칩 텍스트 -> DB category.slug 매핑
 	const CATEGORY_SLUG_MAP = {
@@ -31,19 +24,35 @@
 		'AI·데이터': 'ai_data',
 		'커리어·회고': 'career_retrospective'
 	};
+	
+	function getInitialPage() {
+		const fromQuery = Number(searchParams.get('page'));
+		if (Number.isInteger(fromQuery) && fromQuery >= 1) {
+			return fromQuery;
+		}
+
+		const fromStorage = Number(sessionStorage.getItem(FEED_PAGE_KEY));
+		if (Number.isInteger(fromStorage) && fromStorage >= 1) {
+			return fromStorage;
+		}
+
+		return 1;
+	}
 
 	const state = {
 		sort: 'latest',
 		period: 'week',
 		categorySlug: null,
 		tag: initialTag,
-		keyword: new URLSearchParams(location.search).get('keyword') || '',
-		page: 1, // API-101 기본값 1
-		size: 10
+		keyword: (searchParams.get('keyword') || '').trim(),
+		page: getInitialPage(),
+		size: 9
 	};
 
-	if (searchInput && state.keyword) {
-		searchInput.value = state.keyword;
+	function persistPage(page) {
+		const safePage = Math.max(Number(page) || 1, 1);
+		state.page = safePage;
+		sessionStorage.setItem(FEED_PAGE_KEY, String(safePage));
 	}
 
 	function showToast(msg) {
@@ -84,12 +93,14 @@
 			const likeCnt = post.likeCnt ?? 0;
 			const commentCnt = post.commentCnt ?? 0;
 			const dateStr = escapeHtml(formatDate(post.publishedAt));
-			const thumb = post.thumbnailUrl
-				? `<div class="thumb"><img src="${escapeHtml(post.thumbnailUrl)}" alt="${title}"></div>`
-				: '<div class="thumb">썸네일</div>';
-	
-			return `
 
+			const rawThumb = (post.thumbnailUrl || '').trim();
+			const hasThumb = rawThumb !== '' && rawThumb.toLowerCase() !== 'null';
+			const thumb = hasThumb
+				? `<div class="thumb"><img src="${escapeHtml(rawThumb)}" alt="${title}" onload="const t=this.closest('.thumb'); if(t){ const p=this.naturalHeight>this.naturalWidth; t.classList.toggle('is-portrait',p); t.classList.toggle('is-landscape',!p); }" onerror="const t=this.closest('.thumb'); if(t){ t.classList.remove('is-portrait','is-landscape'); t.classList.add('is-empty'); } this.remove();"></div>`
+				: '<div class="thumb is-empty" aria-hidden="true"></div>';
+
+			return `
 			<article class="card" data-post="${id}">
 				${thumb}
 				<div class="cb">
@@ -108,29 +119,81 @@
 	function renderPager(pageData) {
 		if (!pager || !pageData) return;
 
-		const totalPages = typeof pageData.totalPages === 'number'
-			? Math.max(pageData.totalPages, 1)
-			: 1;
-		const current = typeof pageData.page === 'number'
+		const size = Number(pageData.size) || state.size || 9;
+		const totalElements = typeof pageData.totalElements === 'number'
+			? pageData.totalElements
+			: null;
+		const computedTotalPages = totalElements !== null
+			? Math.max(Math.ceil(totalElements / size), 1)
+			: (typeof pageData.totalPages === 'number' ? Math.max(pageData.totalPages, 1) : 1);
+
+		const rawPage = typeof pageData.page === 'number'
 			? pageData.page
-			: state.page;
-	
-		const prevPage = Math.max(current - 1, 1);
-		const nextPage = Math.min(current + 1, totalPages);
-	
-	    const items = [`<span data-page="${prevPage}">&lt;</span>`];
-		for (let i = 1; i <= totalPages; i++) {
+			: (typeof pageData.number === 'number' ? pageData.number + 1 : state.page);
+		const current = Math.min(Math.max(rawPage, 1), computedTotalPages);
+		state.page = current;
+
+		const blockIndex = Math.floor((current - 1) / BLOCK_SIZE);
+		const startPage = blockIndex * BLOCK_SIZE + 1;
+		const endPage = Math.min(startPage + BLOCK_SIZE - 1, computedTotalPages);
+
+		const prevBlockPage = Math.max(startPage - 1, 1);
+		const nextBlockPage = Math.min(endPage + 1, computedTotalPages);
+
+		const items = [];
+		if (startPage > 1) {
+			items.push(`<span data-page="${prevBlockPage}" title="이전 10페이지">&laquo;</span>`);
+		}
+		items.push(`<span data-page="${Math.max(current - 1, 1)}" title="이전 페이지">&lt;</span>`);
+
+		for (let i = startPage; i <= endPage; i++) {
 			const active = i === current ? ' class="on"' : '';
 			items.push(`<span data-page="${i}"${active}>${i}</span>`);
 		}
-		items.push(`<span data-page="${nextPage}">&gt;</span>`);
-	
+
+		items.push(`<span data-page="${Math.min(current + 1, computedTotalPages)}" title="다음 페이지">&gt;</span>`);
+		if (endPage < computedTotalPages) {
+			items.push(`<span data-page="${nextBlockPage}" title="다음 10페이지">&raquo;</span>`);
+		}
+
 		pager.innerHTML = items.join('');
+	}
+
+	function syncActiveTagBanner() {
+		const chipRow = document.querySelector('.chip[data-cat]')?.parentElement;
+		if (!chipRow) return;
+
+		let tagBadge = document.getElementById('activeTagFilter');
+		if (!state.tag) {
+			if (tagBadge) tagBadge.remove();
+			return;
+		}
+
+		if (!tagBadge) {
+			tagBadge = document.createElement('button');
+			tagBadge.type = 'button';
+			tagBadge.id = 'activeTagFilter';
+			tagBadge.className = 'chip on';
+			tagBadge.style.marginLeft = 'auto';
+			tagBadge.title = '태그 필터 해제';
+			tagBadge.addEventListener('click', () => {
+				state.tag = '';
+				persistPage(1);
+
+				const url = new URL(location.href);
+				url.searchParams.delete('tag');
+				history.replaceState(null, '', url.pathname + url.search);
+
+				fetchFeed();
+			});
+			chipRow.appendChild(tagBadge);
+		}
+		tagBadge.textContent = `#${state.tag} ×`;
 	}
 
 	async function fetchFeed() {
 		syncActiveTagBanner();
-		
+
 		const params = new URLSearchParams({
 			sort: state.sort,
 			page: String(state.page),
@@ -146,10 +209,10 @@
 		if (state.keyword.trim()) {
 			params.set('keyword', state.keyword.trim());
 		}
-		if(state.tag){
+		if (state.tag) {
 			params.set('tag', state.tag);
 		}
-		
+
 		try {
 			const res = await fetch('/api/posts?' + params.toString());
 			const result = await res.json();
@@ -170,46 +233,29 @@
 			showToast('게시글 목록 조회 중 오류가 발생했습니다.');
 		}
 	}
-	
-	function syncActiveTagBanner(){
-		const chipRow = document.querySelector('.chip[data-cat]')?.parentElement;
-		if(!chipRow) return;
-		
-		let tagBadge = document.getElementById('activeTagFilter');
-		if(!state.tag){
-			if(tagBadge) tagBadge.remove();
-			return;
-		}
-		
-		if(!tagBadge){
-			tagBadge = document.createElement('button');
-			tagBadge.type= 'button';
-			tagBadge.id = 'activeTagFilter';
-			tagBadge.className = 'chip on';
-			tagBadge.style.marginLeft = 'auto';
-			tagBadge.title = '태그 필터 해제';
-			tagBadge.addEventListener('click', () => {
-				state.tag = '';
-				state.page = 1;
-				
-				const url = new URL(location.href);
-				url.searchParams.delete('tag');
-				history.replaceState(null, '', url.pathname + url.search);
-				
-				// syncActiveTagBanner();
-				fetchFeed();
-			});
-			chipRow.appendChild(tagBadge);
-		}
-		tagBadge.textContent = `#${state.tag} ×`;
-	}
 
+	grid.addEventListener('click', (e) => {
+		const card = e.target.closest('.card[data-post]');
+		if (!card) return;
+		const postId = card.dataset.post;
+		if (!postId) return;
+		persistPage(state.page);
+		location.href = `/posts/${postId}`;
+	});
+
+/*	document.addEventListener('click', (e) => {
+		const logoBtn = e.target.closest('header .logo[data-go="feed"], [data-reset-feed-page]');
+		if(!logoBtn) return;
+		sessionStorage.removeItem(FEED_PAGE_KEY);
+		state.page = 1;
+	});
+*/
 	tabs.forEach((tab) => {
 		tab.addEventListener('click', () => {
 			tabs.forEach((el) => el.classList.remove('on'));
 			tab.classList.add('on');
 			state.sort = tab.dataset.sort || 'latest';
-			state.page = 1;
+			persistPage(1);
 			fetchFeed();
 		});
 	});
@@ -220,21 +266,67 @@
 			chip.classList.add('on');
 			const label = (chip.dataset.cat || chip.textContent || '').trim();
 			state.categorySlug = CATEGORY_SLUG_MAP[label] ?? null;
-			state.page = 1;
+			persistPage(1);
 			fetchFeed();
 		});
 	});
 
 	if (searchInput) {
+		if (state.keyword) {
+			searchInput.value = state.keyword;
+		}
 		searchInput.addEventListener('keydown', (e) => {
 			if (e.key === 'Enter') {
 				e.preventDefault();
 				state.keyword = searchInput.value;
-				state.page = 1;
+				persistPage(1);
 				fetchFeed();
 			}
 		});
 	}
+	
+	const headerSearchInput = document.querySelector('input[data-act="hsearch"]');
+	if(headerSearchInput && state.keyword && !headerSearchInput.value){
+		headerSearchInput.value = state.keyword;
+	}
+/*	const headerSearchInput = document.querySelector('input[data-act="hsearch"]');
+	if(headerSearchInput){
+		if(state.keyword && !headerSearchInput.value){
+			headerSearchInput.value = state.keyword;
+		}
+		headerSearchInput.addEventListener('keydown', (e) => {
+			if(e.key !== 'Enter') return;
+			e.preventDefault();
+			
+			const kw = headerSearchInput.value.trim();
+			persistPage(1);
+			
+			const isFeedPage = location.pathname === '/feed' || location.pathname === '/';
+			if(!isFeedPage){
+				const targetUrl = new URL('/feed', location.origin);
+				if(kw) targetUrl.searchParams.set('keyword', kw);
+				location.href = targetUrl.toString();
+				return;
+			}
+			
+			state.keyword = kw;
+			if(searchInput) searchInput.value = kw;
+			fetchFeed();
+		});
+	} 
+*/
+	document.addEventListener('keydown', (e) => {
+		if(e.key !== 'Backspace') return;
+		const tag = e.target?.tagName;
+		const isEditable = e.target?.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+		
+		if(isEditable) return;
+		if(state.page <= 1) return;
+		
+		e.preventDefault();
+		persistPage(1);
+		fetchFeed();
+	});
 
 	if (pager) {
 		pager.addEventListener('click', (e) => {
@@ -242,11 +334,20 @@
 			if (!target) return;
 			const nextPage = Number(target.dataset.page);
 			if (!Number.isNaN(nextPage) && nextPage !== state.page) {
-				state.page = nextPage;
+				persistPage(nextPage);
 				fetchFeed();
 			}
 		});
 	}
+
+	window.addEventListener('pageshow', (event) => {
+		if (!event.persisted) return;
+		const savedPage = getInitialPage();
+		if (savedPage !== state.page) {
+			state.page = savedPage;
+			fetchFeed();
+		}
+	});
 
 	fetchFeed();
 })();
