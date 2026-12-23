@@ -40,12 +40,11 @@ public class CommentController {
     @Operation(summary = "[API-201] 댓글 목록", description = "권한: 전체 · 일반 댓글을 등록순으로 페이징, 각 댓글에 대댓글(replies)을 모두 붙임")
     @GetMapping("/posts/{postId}/comments")
     public ApiResponse<PageResponse<CommentDto.CommentResponse>> getComments(
+            @AuthenticationPrincipal Long loginMemberId,
             @PathVariable Long postId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-201] return ApiResponse.ok(commentService.getComments(postId, loginMemberId, page, size));
-        return ApiResponse.ok(null);
+    	return ApiResponse.ok(commentService.getComments(postId, loginMemberId, page, size));
     }
 
     @Operation(summary = "[API-202] 댓글 작성", description = "권한: 회원 · parentId가 있으면 대댓글 · 오류: 400 REPLY_DEPTH_EXCEEDED, 404 POST_NOT_FOUND")

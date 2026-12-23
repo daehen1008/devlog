@@ -9,6 +9,7 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
@@ -17,13 +18,19 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import com.ptech.devlog.comment.dto.CommentDto;
 import com.ptech.devlog.comment.entity.Comment;
 import com.ptech.devlog.comment.repository.CommentRepository;
 import com.ptech.devlog.global.exception.BusinessException;
 import com.ptech.devlog.global.exception.ErrorCode;
+import com.ptech.devlog.global.response.PageResponse;
 import com.ptech.devlog.member.entity.Member;
+import com.ptech.devlog.member.entity.MemberRole;
 import com.ptech.devlog.member.repository.MemberRepository;
 import com.ptech.devlog.post.Repository.PostRepository;
 import com.ptech.devlog.post.entity.Post;
@@ -289,4 +296,502 @@ class CommentServiceTest {
         // then
         assertThat(result.commentId()).isEqualTo(5L);
     }
+    
+    @Test
+    @DisplayName("[API-201] 발행 글이 아니면 404 POST_NOT_FOUND 예외가 발생한다")
+    void getComments_unpublishedPost_throwsException() {
+
+        // given
+        Long loginMemberId = 31L;
+        Long postId = 1L;
+
+        Post post = mock(Post.class);
+        
+        given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.DRAFT);
+    	
+        // when & then
+        assertThatThrownBy(() -> commentService.getComments(postId, loginMemberId, 1, 20))
+        									   .isInstanceOf(BusinessException.class)
+        						               .extracting("errorCode")
+        						               .isEqualTo(ErrorCode.POST_NOT_FOUND);
+
+        then(commentRepository).should(never()).findRootCommentsByPostId(any(), any());
+    }
+    
+    @Test
+    @DisplayName("[API-201] 숨김 게시글이면 404 POST_NOT_FOUND 예외가 발생한다")
+    void getComments_hiddenPost_throwsException() {
+
+        // given
+    	Long loginMemberId = 31L;
+    	Long postId = 1L;
+
+    	Post post = mock(Post.class);
+    	given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(true);
+
+        // when & then
+        assertThatThrownBy(() -> commentService.getComments(postId, loginMemberId, 1, 20))
+											   .isInstanceOf(BusinessException.class)
+										       .extracting("errorCode")
+										       .isEqualTo(ErrorCode.POST_NOT_FOUND);
+
+		then(commentRepository).should(never()).findRootCommentsByPostId(any(), any());
+    }
+    
+    @Test
+    @DisplayName("[API-201] 댓글이 없으면 빈 목록을 반환한다")
+    void getComments_noComments_returnsEmptyPage() {
+
+        // given
+    	Long loginMemberId = null;
+    	Long postId = 1L;
+
+    	Post post = mock(Post.class);
+    	given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(false);
+        given(commentRepository.findRootCommentsByPostId(any(), any())).willReturn(Page.empty());
+
+        // when
+        PageResponse<CommentDto.CommentResponse> result = commentService.getComments(postId, loginMemberId, 1, 20);
+
+        // then
+        assertThat(result.content()).isEmpty();
+        assertThat(result.totalElements()).isEqualTo(0L);
+        then(commentRepository).should(never()).findRepliesByParentIds(any());
+    }
+    
+    @Test
+    @DisplayName("[API-201] 일반 댓글이 있으면 댓글 목록을 반환한다")
+    void getComments_withComment_returnsCommentList() {
+
+        // given
+    	Long loginMemberId = 31L;
+    	Long postId = 1L;
+
+    	Post post = mock(Post.class);
+    	given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(false);
+        
+        Comment comment = mock(Comment.class);
+        given(comment.getId()).willReturn(10L);
+        given(comment.getContent()).willReturn("일반 댓글 테스트");
+        
+        Member writer = mock(Member.class);
+        given(comment.getWriter()).willReturn(writer);
+        given(writer.getNickname()).willReturn("테스트작성자");
+        
+        Page<Comment> commentPage = new PageImpl<>(List.of(comment));
+        given(commentRepository.findRootCommentsByPostId(any(), any())).willReturn(commentPage);
+        given(commentRepository.findRepliesByParentIds(List.of(10L))).willReturn(List.of());
+        
+        Member loginMember = mock(Member.class);
+        given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(loginMember));
+        given(loginMember.getRole()).willReturn(MemberRole.USER);
+        
+        // when
+        PageResponse<CommentDto.CommentResponse> result = commentService.getComments(postId, loginMemberId, 1, 20);
+        
+        // then
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.content().get(0).commentId()).isEqualTo(10L);
+        assertThat(result.content().get(0).content()).isEqualTo("일반 댓글 테스트");
+        assertThat(result.content().get(0).writer().nickname()).isEqualTo("테스트작성자");
+        assertThat(result.content().get(0).replies()).isEmpty();
+    }
+    
+    @Test
+    @DisplayName("[API-201] 대댓글은 부모 댓글의 replies에 포함된다")
+    void getComments_withReply_returnsReplyUnderParent() {
+
+        // given
+    	Long loginMemberId = null;
+    	Long postId = 1L;
+
+    	Post post = mock(Post.class);
+    	given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(false);
+        
+        Comment comment = mock(Comment.class);
+        given(comment.getId()).willReturn(10L);
+        given(comment.getContent()).willReturn("일반 댓글 테스트");
+        
+        Comment reply = mock(Comment.class);
+        given(reply.getId()).willReturn(11L);
+        given(reply.getContent()).willReturn("대댓글 테스트");
+        given(reply.getParent()).willReturn(comment);
+        
+        Member writer = mock(Member.class);
+        given(comment.getWriter()).willReturn(writer);
+        given(reply.getWriter()).willReturn(writer);
+        
+        Page<Comment> commentPage = new PageImpl<>(List.of(comment));
+        given(commentRepository.findRootCommentsByPostId(any(), any())).willReturn(commentPage);
+        given(commentRepository.findRepliesByParentIds(List.of(10L))).willReturn(List.of(reply));
+
+        // when
+        PageResponse<CommentDto.CommentResponse> result = commentService.getComments(postId, loginMemberId, 1, 20);
+
+        // then
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.content().get(0).commentId()).isEqualTo(10L);
+        assertThat(result.content().get(0).replies()).hasSize(1);
+        assertThat(result.content().get(0).replies().get(0).commentId()).isEqualTo(11L);
+    }
+    
+    @Test
+    @DisplayName("[API-201] 숨김 댓글은 관리자 숨김 문구로 반환한다")
+    void getComments_hiddenComment_returnsHiddenMessage() {
+
+        // given
+    	Long loginMemberId = 31L;
+    	Long postId = 1L;
+
+    	Post post = mock(Post.class);
+    	given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(false);
+        
+        Comment comment = mock(Comment.class);
+        given(comment.getId()).willReturn(10L);
+        given(comment.isDeleted()).willReturn(false);
+        given(comment.isHidden()).willReturn(true);
+
+        Member writer = mock(Member.class);
+        given(comment.getWriter()).willReturn(writer);
+        
+        Page<Comment> commentPage = new PageImpl<>(List.of(comment));
+        given(commentRepository.findRootCommentsByPostId(any(), any())).willReturn(commentPage);
+        given(commentRepository.findRepliesByParentIds(List.of(10L))).willReturn(List.of());
+
+        Member loginMember = mock(Member.class);
+        given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(loginMember));
+        given(loginMember.getRole()).willReturn(MemberRole.USER);
+
+        // when
+        PageResponse<CommentDto.CommentResponse> result = commentService.getComments(postId, loginMemberId, 1, 20);
+
+        // then
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.content().get(0).content()).isEqualTo("관리자에 의해 숨겨진 댓글입니다.");
+    }
+    
+    @Test
+    @DisplayName("[API-201] 삭제된 댓글은 삭제 문구로 표시하고 작성자 정보를 제거한다")
+    void getComments_deletedComment_returnsDeletedMessage() {
+
+        // given
+    	Long loginMemberId = null;
+    	Long postId = 1L;
+
+    	Post post = mock(Post.class);
+    	given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(false);
+        
+        Comment comment = mock(Comment.class);
+        given(comment.getId()).willReturn(10L);
+        given(comment.isDeleted()).willReturn(true);
+        
+        Comment reply = mock(Comment.class);
+        given(reply.getId()).willReturn(11L);
+        given(reply.getContent()).willReturn("대댓글 테스트");
+        given(reply.getParent()).willReturn(comment);
+
+        Member writer = mock(Member.class);
+        given(reply.getWriter()).willReturn(writer);
+
+        Page<Comment> commentPage = new PageImpl<>(List.of(comment));
+        given(commentRepository.findRootCommentsByPostId(any(), any())).willReturn(commentPage);
+        given(commentRepository.findRepliesByParentIds(List.of(10L))).willReturn(List.of(reply));
+
+        // when
+        PageResponse<CommentDto.CommentResponse> result = commentService.getComments(postId, loginMemberId, 1, 20);
+        // then
+        assertThat(result.content()).hasSize(1);
+        CommentDto.CommentResponse parent = result.content().get(0);
+        assertThat(parent.content()).isEqualTo("삭제된 댓글입니다.");
+        assertThat(parent.writer()).isNull();
+        assertThat(parent.deleted()).isTrue();
+        assertThat(parent.replies()).hasSize(1);
+        assertThat(parent.replies().get(0).commentId()).isEqualTo(11L);
+    }
+    
+    @Test
+    @DisplayName("[API-201] 댓글 작성자 본인이면 isOwner와 canDelete가 true다")
+    void getComments_commentOwner_returnsOwnerAndCanDeleteTrue() {
+    	
+        // given
+    	Long loginMemberId = 31L;
+    	Long postId = 1L;
+
+    	Post post = mock(Post.class);
+    	given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(false);
+        
+        Comment comment = mock(Comment.class);
+        given(comment.getId()).willReturn(10L);
+        given(comment.getContent()).willReturn("일반 댓글 테스트");
+        given(comment.isWrittenBy(loginMemberId)).willReturn(true);
+        
+        Member writer = mock(Member.class);
+        given(comment.getWriter()).willReturn(writer);
+        given(writer.getNickname()).willReturn("테스트작성자");
+        
+        Page<Comment> commentPage = new PageImpl<>(List.of(comment));
+        given(commentRepository.findRootCommentsByPostId(any(), any())).willReturn(commentPage);
+        given(commentRepository.findRepliesByParentIds(List.of(10L))).willReturn(List.of());
+        
+        Member loginMember = mock(Member.class);
+        given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(loginMember));
+        given(loginMember.getRole()).willReturn(MemberRole.USER);
+        
+        // when
+        PageResponse<CommentDto.CommentResponse> result = commentService.getComments(postId, loginMemberId, 1, 20);
+        
+        // then
+        assertThat(result.content()).hasSize(1);
+        
+        CommentDto.CommentResponse response = result.content().get(0);
+
+        assertThat(response.isOwner()).isTrue();
+        assertThat(response.canDelete()).isTrue();
+    }
+    
+    @Test
+    @DisplayName("[API-201] 게시글 작성자는 다른 회원의 댓글을 삭제할 수 있다")
+    void getComments_postOwner_returnsCanDeleteTrue() {
+    	
+        // given
+    	Long loginMemberId = 31L;
+    	Long postId = 1L;
+
+    	Post post = mock(Post.class);
+    	given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(false);
+        given(post.isWrittenBy(loginMemberId)).willReturn(true);
+        
+        Comment comment = mock(Comment.class);
+        given(comment.getId()).willReturn(10L);
+        given(comment.getContent()).willReturn("일반 댓글 테스트");
+        given(comment.isWrittenBy(loginMemberId)).willReturn(false);
+        
+        Member writer = mock(Member.class);
+        given(comment.getWriter()).willReturn(writer);
+        given(writer.getNickname()).willReturn("테스트작성자");
+        
+        Page<Comment> commentPage = new PageImpl<>(List.of(comment));
+        given(commentRepository.findRootCommentsByPostId(any(), any())).willReturn(commentPage);
+        given(commentRepository.findRepliesByParentIds(List.of(10L))).willReturn(List.of());
+        
+        Member loginMember = mock(Member.class);
+        given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(loginMember));
+        given(loginMember.getRole()).willReturn(MemberRole.USER);
+        
+        // when
+        PageResponse<CommentDto.CommentResponse> result = commentService.getComments(postId, loginMemberId, 1, 20);
+        
+        // then
+        assertThat(result.content()).hasSize(1);
+        
+        CommentDto.CommentResponse response = result.content().get(0);
+
+        assertThat(response.isOwner()).isFalse();
+        assertThat(response.canDelete()).isTrue();
+    }
+
+    @Test
+    @DisplayName("[API-201] 관리자는 다른 회원의 댓글을 삭제할 수 있다")
+    void getComments_admin_returnsCanDeleteTrue() {
+    	
+        // given
+    	Long loginMemberId = 31L;
+    	Long postId = 1L;
+
+    	Post post = mock(Post.class);
+    	given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(false);
+        given(post.isWrittenBy(loginMemberId)).willReturn(false);
+        
+        Comment comment = mock(Comment.class);
+        given(comment.getId()).willReturn(10L);
+        given(comment.getContent()).willReturn("일반 댓글 테스트");
+        given(comment.isWrittenBy(loginMemberId)).willReturn(false);
+        
+        Member writer = mock(Member.class);
+        given(comment.getWriter()).willReturn(writer);
+        given(writer.getNickname()).willReturn("테스트작성자");
+        
+        Page<Comment> commentPage = new PageImpl<>(List.of(comment));
+        given(commentRepository.findRootCommentsByPostId(any(), any())).willReturn(commentPage);
+        given(commentRepository.findRepliesByParentIds(List.of(10L))).willReturn(List.of());
+        
+        Member loginMember = mock(Member.class);
+        given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(loginMember));
+        given(loginMember.getRole()).willReturn(MemberRole.ADMIN);
+        
+        // when
+        PageResponse<CommentDto.CommentResponse> result = commentService.getComments(postId, loginMemberId, 1, 20);
+        
+        // then
+        assertThat(result.content()).hasSize(1);
+        
+        CommentDto.CommentResponse response = result.content().get(0);
+
+        assertThat(response.isOwner()).isFalse();
+        assertThat(response.canDelete()).isTrue();
+    }
+    
+    @Test
+    @DisplayName("[API-201] 권한이 없는 일반 회원은 댓글을 삭제할 수 없다")
+    void getComments_otherMember_returnsCanDeleteFalse() {
+    	
+        // given
+    	Long loginMemberId = 31L;
+    	Long postId = 1L;
+
+    	Post post = mock(Post.class);
+    	given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(false);
+        given(post.isWrittenBy(loginMemberId)).willReturn(false);
+        
+        Comment comment = mock(Comment.class);
+        given(comment.getId()).willReturn(10L);
+        given(comment.getContent()).willReturn("일반 댓글 테스트");
+        given(comment.isWrittenBy(loginMemberId)).willReturn(false);
+        
+        Member writer = mock(Member.class);
+        given(comment.getWriter()).willReturn(writer);
+        given(writer.getNickname()).willReturn("테스트작성자");
+        
+        Page<Comment> commentPage = new PageImpl<>(List.of(comment));
+        given(commentRepository.findRootCommentsByPostId(any(), any())).willReturn(commentPage);
+        given(commentRepository.findRepliesByParentIds(List.of(10L))).willReturn(List.of());
+        
+        Member loginMember = mock(Member.class);
+        given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(loginMember));
+        given(loginMember.getRole()).willReturn(MemberRole.USER);
+        
+        // when
+        PageResponse<CommentDto.CommentResponse> result = commentService.getComments(postId, loginMemberId, 1, 20);
+        
+        // then
+        assertThat(result.content()).hasSize(1);
+        
+        CommentDto.CommentResponse response = result.content().get(0);
+
+        assertThat(response.isOwner()).isFalse();
+        assertThat(response.canDelete()).isFalse();
+    }
+    
+    @Test
+    @DisplayName("[API-201] 비회원에게는 isOwner, canDelete가 false다")
+    void getComments_guest_returnsOwnerAndCanDeleteFalse() {
+    	
+        // given
+    	Long loginMemberId = null;
+    	Long postId = 1L;
+
+    	Post post = mock(Post.class);
+    	given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(false);
+        
+        Comment comment = mock(Comment.class);
+        given(comment.getId()).willReturn(10L);
+        given(comment.getContent()).willReturn("일반 댓글 테스트");
+        
+        Member writer = mock(Member.class);
+        given(comment.getWriter()).willReturn(writer);
+        given(writer.getNickname()).willReturn("테스트작성자");
+        
+        Page<Comment> commentPage = new PageImpl<>(List.of(comment));
+        given(commentRepository.findRootCommentsByPostId(any(), any())).willReturn(commentPage);
+        given(commentRepository.findRepliesByParentIds(List.of(10L))).willReturn(List.of());
+        
+        // when
+        PageResponse<CommentDto.CommentResponse> result = commentService.getComments(postId, loginMemberId, 1, 20);
+        
+        // then
+        assertThat(result.content()).hasSize(1);
+        
+        CommentDto.CommentResponse response = result.content().get(0);
+
+        assertThat(response.isOwner()).isFalse();
+        assertThat(response.canDelete()).isFalse();
+    }
+    
+    @Test
+    @DisplayName("[API-201] 대댓글은 페이지 크기 계산에 포함되지 않는다")
+    void getComments_repliesExcludedFromPageSize() {
+    	
+        // given
+    	Long loginMemberId = null;
+    	Long postId = 1L;
+
+    	Post post = mock(Post.class);
+    	given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(false);
+        
+        Comment comment = mock(Comment.class);
+        given(comment.getId()).willReturn(10L);
+        given(comment.getContent()).willReturn("일반 댓글 테스트");
+        
+        Comment reply = mock(Comment.class);
+        given(reply.getId()).willReturn(11L);
+        given(reply.getContent()).willReturn("대댓글 테스트");
+        given(reply.getParent()).willReturn(comment);
+        
+        Member writer = mock(Member.class);
+        given(comment.getWriter()).willReturn(writer);
+        given(reply.getWriter()).willReturn(writer);
+        
+        Page<Comment> commentPage = new PageImpl<>(List.of(comment), PageRequest.of(0, 1), 1L);
+        given(commentRepository.findRootCommentsByPostId(any(), any())).willReturn(commentPage);
+        given(commentRepository.findRepliesByParentIds(List.of(10L))).willReturn(List.of(reply));
+
+        // when
+        PageResponse<CommentDto.CommentResponse> result = commentService.getComments(postId, loginMemberId, 1, 1);
+
+        // then
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.content().get(0).replies()).hasSize(1);
+        
+        assertThat(result.totalElements()).isEqualTo(1L);
+        assertThat(result.totalPages()).isEqualTo(1);
+    }
+    
+    @Test
+    @DisplayName("[API-201] 일반 댓글은 등록순으로 페이징해서 조회한다")
+    void getComments_returnsCommentsInCreatedOrder() {
+    	
+        // given
+    	Long loginMemberId = null;
+    	Long postId = 1L;
+
+    	Post post = mock(Post.class);
+    	given(postRepository.findById(postId)).willReturn(Optional.of(post));
+        given(post.getStatus()).willReturn(PostStatus.PUBLISHED);
+        given(post.isHidden()).willReturn(false);
+        given(commentRepository.findRootCommentsByPostId(any(), any())).willReturn(Page.empty());
+
+        // when
+        commentService.getComments(postId, loginMemberId, 2, 10);
+        
+        // then
+        PageRequest expectedPageable = PageRequest.of(1, 10, Sort.by(Sort.Direction.ASC, "createdAt", "id"));
+        then(commentRepository).should().findRootCommentsByPostId(postId, expectedPageable);
+        
+    }
+
 }

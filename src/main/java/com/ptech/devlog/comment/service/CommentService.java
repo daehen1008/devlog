@@ -1,5 +1,10 @@
 package com.ptech.devlog.comment.service;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -15,7 +20,9 @@ import com.ptech.devlog.global.exception.BusinessException;
 import com.ptech.devlog.global.exception.ErrorCode;
 import com.ptech.devlog.global.response.PageResponse;
 import com.ptech.devlog.global.util.HtmlCleaner;
+import com.ptech.devlog.member.dto.WriterResponse;
 import com.ptech.devlog.member.entity.Member;
+import com.ptech.devlog.member.entity.MemberRole;
 import com.ptech.devlog.member.repository.MemberRepository;
 import com.ptech.devlog.post.Repository.PostRepository;
 import com.ptech.devlog.post.entity.Post;
@@ -39,7 +46,7 @@ public class CommentService {
     private final PostRepository postRepository;
     private final MemberRepository memberRepository;
 
-    // TODO: [API-201 ~ 204] 컨트롤러의 TODO에 적힌 메서드를 구현
+    // TODO: [API-203 ~ 204] 컨트롤러의 TODO에 적힌 메서드를 구현
 
     /** [API-417] 관리자 댓글 목록 - 작성일 최신순, 삭제된 댓글 제외, 숨김 댓글 포함 */
     public PageResponse<AdminDto.ContentsCommentItem> getCommentsForAdmin(String keyword, int page, int size) {
@@ -109,5 +116,132 @@ public class CommentService {
         }
 
         return new CommentDto.CreateResponse(savedComment.getId());
+    }
+
+    /**
+     * [API-201] 댓글 목록 조회
+     * - 일반 댓글을 기준으로 페이징한 후 대댓글을 일괄 조회
+     * - 부모 댓글별로 대댓글을 분류하여 응답 DTO에 포함
+     */
+    public PageResponse<CommentDto.CommentResponse> getComments(Long postId, Long loginMemberId, int page, int size) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+
+        if (post.getStatus() != PostStatus.PUBLISHED || post.isHidden()) {
+            throw new BusinessException(ErrorCode.POST_NOT_FOUND);
+        }
+
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 1) - 1,                    // API는 1부터, PageRequest는 0부터 시작한다.
+                Math.min(Math.max(size, 1), 50),
+                Sort.by(Sort.Direction.ASC, "createdAt", "id"));
+
+        Page<Comment> rootComments = commentRepository.findRootCommentsByPostId(postId, pageable);
+
+        List<Long> parentIds = new ArrayList<>();
+        for (Comment comment : rootComments.getContent()) {
+            Long commentId = comment.getId();
+            parentIds.add(commentId);
+        }
+
+        List<Comment> replies = new ArrayList<>();
+        if (!parentIds.isEmpty()) {
+            replies = commentRepository.findRepliesByParentIds(parentIds);
+        }
+
+        // 각 부모 댓글 안에서 대댓글의 등록 순서를 유지한다.
+        Map<Long, List<Comment>> replyMap = new HashMap<>();
+        for (Comment reply : replies) {
+            Long parentId = reply.getParent().getId();
+
+            if (!replyMap.containsKey(parentId)) {
+                replyMap.put(parentId, new ArrayList<>());
+            }
+            replyMap.get(parentId).add(reply);
+        }
+
+        boolean isPostOwner = (loginMemberId != null)
+                && post.isWrittenBy(loginMemberId);
+
+        boolean isAdmin = false;
+
+        if (loginMemberId != null) {
+            Member loginMember = memberRepository.findById(loginMemberId)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
+            isAdmin = loginMember.getRole() == MemberRole.ADMIN;
+        }
+
+        // 게시글 작성자와 관리자는 다른 회원의 댓글도 삭제할 수 있다.
+        boolean isPostOwnerOrAdmin = isPostOwner || isAdmin;
+
+        Page<CommentDto.CommentResponse> result = rootComments.map(comment -> {
+            List<Comment> childComments = replyMap.getOrDefault(comment.getId(), List.of());
+            List<CommentDto.CommentResponse> replyResponses = new ArrayList<>();
+
+            // 대댓글은 한 단계까지만 허용하므로 하위 대댓글 목록은 비워 둔다.
+            for (Comment reply : childComments) {
+                CommentDto.CommentResponse replyResponse = toCommentResponse(
+                        reply,
+                        loginMemberId,
+                        isPostOwnerOrAdmin,
+                        List.of()
+                );
+                replyResponses.add(replyResponse);
+            }
+
+            return toCommentResponse(
+                    comment,
+                    loginMemberId,
+                    isPostOwnerOrAdmin,
+                    replyResponses
+            );
+        });
+
+        return PageResponse.from(result);
+    }
+
+    private CommentDto.CommentResponse toCommentResponse(
+            Comment comment,
+            Long loginMemberId,
+            boolean isPostOwnerOrAdmin,
+            List<CommentDto.CommentResponse> replies) {
+        boolean deleted = comment.isDeleted();
+
+        // 삭제와 숨김이 겹치면 삭제 문구를 우선한다.
+        String content;
+        if (deleted) {
+            content = "삭제된 댓글입니다.";
+        } else if (comment.isHidden()) {
+            content = "관리자에 의해 숨겨진 댓글입니다.";
+        } else {
+            content = comment.getContent();
+        }
+
+        boolean isOwner = (loginMemberId != null)
+                && comment.isWrittenBy(loginMemberId);
+        boolean canDelete = !deleted && (isOwner || isPostOwnerOrAdmin);
+
+        // 삭제된 댓글은 작성자 정보를 노출하지 않는다.
+        WriterResponse writer = null;
+        if (!deleted) {
+            Member member = comment.getWriter();
+
+            writer = new WriterResponse(
+                    member.getUsername(),
+                    member.getNickname(),
+                    member.getProfileImageUrl()
+            );
+        }
+
+        return new CommentDto.CommentResponse(
+                comment.getId(),
+                content,
+                writer,
+                deleted,
+                isOwner,
+                canDelete,
+                comment.getCreatedAt(),
+                replies
+        );
     }
 }
