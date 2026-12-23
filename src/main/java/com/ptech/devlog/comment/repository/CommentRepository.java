@@ -1,5 +1,6 @@
 package com.ptech.devlog.comment.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -36,4 +37,57 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
             """
     )
     Page<Comment> searchForAdmin(@Param("keyword") String keyword, Pageable pageable);
+
+    /**
+     * [API-201] 게시글의 일반 댓글 목록 조회
+     *
+     * - 일반 댓글을 기준으로 페이징
+     * - 삭제된 일반 댓글도 삭제되지 않은 대댓글이 남아 있으면 포함
+     * - 작성자는 fetch join으로 함께 조회 (N+1 방지)
+     */
+    @Query(
+        value = """
+            SELECT c FROM Comment c
+            JOIN FETCH c.writer
+            WHERE c.post.id = :postId
+            AND c.parent IS NULL
+            AND (
+                c.deletedYn = 'N'
+                OR EXISTS (
+                    SELECT 1 FROM Comment r
+                    WHERE r.parent = c
+                    AND r.deletedYn = 'N'
+                )
+            )
+            """,
+        countQuery = """
+            SELECT COUNT(c) FROM Comment c
+            WHERE c.post.id = :postId
+            AND c.parent IS NULL
+            AND (
+                c.deletedYn = 'N'
+                OR EXISTS (
+                    SELECT 1 FROM Comment r
+                    WHERE r.parent = c
+                    AND r.deletedYn = 'N'
+                )
+            )
+            """
+    )
+    Page<Comment> findRootCommentsByPostId(@Param("postId") Long postId, Pageable pageable);
+    
+    /**
+     * [API-201] 대댓글 목록 조회
+     *
+     * - 지정한 부모 댓글들의 대댓글을 한 번에 조회
+     * - 삭제된 대댓글 제외, 작성일 오름차순 정렬
+     */
+    @Query("""
+    	    SELECT r FROM Comment r
+    	    JOIN FETCH r.writer
+    	    WHERE r.parent.id IN :parentIds
+    	    AND r.deletedYn = 'N'
+    	    ORDER BY r.createdAt ASC, r.id ASC
+    	    """)
+    List<Comment> findRepliesByParentIds(@Param("parentIds") List<Long> parentIds);
 }
