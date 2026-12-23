@@ -55,6 +55,10 @@
 
         const menu = $('#menu');
 
+		if(t && (t.dataset.go === 'feed' || t.hasAttribute('data-reset-feed-page'))){
+			sessionStorage.removeItem('devlog.feed.page');
+		}
+				
         if (menu && !(t && t.dataset.act === 'menu')) {
             menu.classList.remove('open');
         }
@@ -97,12 +101,17 @@
 
     // 헤더 검색창에서 Enter → 피드 검색
     document.addEventListener('keydown', (e) => {
-
-        if (e.key === 'Enter'
-                && e.target.dataset.act === 'hsearch') {
-
-            		location.href = '/?keyword=' + encodeURIComponent(e.target.value);
-        }
+/*        if (e.key === 'Enter' && e.target.dataset.act === 'hsearch') {
+			location.href = '/?keyword=' + encodeURIComponent(e.target.value);
+        }*/
+		if(e.isComposing) return;
+		if(e.key === 'Enter' && e.target?.dataset?.act === 'hsearch'){
+			e.preventDefault();
+			const kw = e.target.value.trim();
+			sessionStorage.removeItem('devlog.feed.page');
+			const target = kw ? `/?keyword=${encodeURIComponent(kw)}` : '/';
+			location.href = target;
+		}
     });
 
     // 공통 폼 처리

@@ -6,8 +6,7 @@
 	const pager = document.querySelector('.pager');
 
 	if (!grid) return;
-
-	const FEED_PAGE_KEY = 'devlog.feed.page';
+	FEED_PAGE_KEY = 'devlog.feed.page';
 	const BLOCK_SIZE = 10;
 	const searchParams = new URLSearchParams(location.search);
 	const initialTag = (searchParams.get('tag') || '')
@@ -25,12 +24,6 @@
 		'AI·데이터': 'ai_data',
 		'커리어·회고': 'career_retrospective'
 	};
-
-	console.log({
-		href: location.href,
-		storage: sessionStorage.getItem('devlog.feed.page'),
-		brand: document.querySelector('brand, header a')?.outerHTML
-	});
 	
 	function getInitialPage() {
 		const fromQuery = Number(searchParams.get('page'));
@@ -250,13 +243,13 @@
 		location.href = `/posts/${postId}`;
 	});
 
-	document.addEventListener('click', (e) => {
+/*	document.addEventListener('click', (e) => {
 		const logoBtn = e.target.closest('header .logo[data-go="feed"], [data-reset-feed-page]');
 		if(!logoBtn) return;
 		sessionStorage.removeItem(FEED_PAGE_KEY);
 		state.page = 1;
 	});
-
+*/
 	tabs.forEach((tab) => {
 		tab.addEventListener('click', () => {
 			tabs.forEach((el) => el.classList.remove('on'));
@@ -293,6 +286,10 @@
 	}
 	
 	const headerSearchInput = document.querySelector('input[data-act="hsearch"]');
+	if(headerSearchInput && state.keyword && !headerSearchInput.value){
+		headerSearchInput.value = state.keyword;
+	}
+/*	const headerSearchInput = document.querySelector('input[data-act="hsearch"]');
 	if(headerSearchInput){
 		if(state.keyword && !headerSearchInput.value){
 			headerSearchInput.value = state.keyword;
@@ -316,9 +313,9 @@
 			if(searchInput) searchInput.value = kw;
 			fetchFeed();
 		});
-	}
-	
-	document.addEventListener('ketdown', (e) => {
+	} 
+*/
+	document.addEventListener('keydown', (e) => {
 		if(e.key !== 'Backspace') return;
 		const tag = e.target?.tagName;
 		const isEditable = e.target?.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
