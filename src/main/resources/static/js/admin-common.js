@@ -33,3 +33,26 @@ function escapeHtml(str) {
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
 }
+
+const PAGER_BLOCK = 10;   // 한 번에 보여줄 페이지 번호 개수
+
+/**
+ * 페이지 버튼 HTML: « < 1 2 … 10 > »
+ * - 번호는 10개씩 묶어서 표시, «와 »는 이전·다음 묶음으로 이동 (묶음이 있을 때만)
+ * - 0건이어도 1페이지로 표시
+ */
+function pagerHtml(page, totalPages) {
+  const last  = Math.max(totalPages || 0, 1);
+  const start = Math.floor((page - 1) / PAGER_BLOCK) * PAGER_BLOCK + 1;
+  const end   = Math.min(start + PAGER_BLOCK - 1, last);
+
+  let html = '';
+  if (start > 1) html += `<button data-page="${start - 1}" title="이전 10페이지">&laquo;</button>`;
+  html += `<button data-page="${page - 1}" title="이전 페이지" ${page <= 1 ? 'disabled' : ''}>&lt;</button>`;
+  for (let p = start; p <= end; p++) {
+    html += `<button class="${p === page ? 'on' : ''}" data-page="${p}">${p}</button>`;
+  }
+  html += `<button data-page="${page + 1}" title="다음 페이지" ${page >= last ? 'disabled' : ''}>&gt;</button>`;
+  if (end < last) html += `<button data-page="${end + 1}" title="다음 10페이지">&raquo;</button>`;
+  return html;
+}
