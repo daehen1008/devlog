@@ -92,20 +92,12 @@ function manageCell(memberId) {
   `;
 }
 
-/** 페이지 버튼 그리기: < 1 2 3 > (회원 관리와 같은 모양, 0건이어도 1페이지로 표시) */
+/** 페이지 버튼 그리기 (번호 10개씩, admin-common.js의 pagerHtml 사용) */
 function renderPager(page, totalPages) {
   const pager = document.querySelector('#pager');
   if (!pager) return;
 
-  const last = Math.max(totalPages || 0, 1);
-
-  let html = `<button data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>&lt;</button>`;
-  for (let p = 1; p <= last; p++) {
-    html += `<button class="${p === page ? 'on' : ''}" data-page="${p}">${p}</button>`;
-  }
-  html += `<button data-page="${page + 1}" ${page >= last ? 'disabled' : ''}>&gt;</button>`;
-
-  pager.innerHTML = html;
+  pager.innerHTML = pagerHtml(page, totalPages);
 }
 
 /** 탭 on 옮기기: 클릭한 탭에만 on, 나머지는 on 제거 */
