@@ -76,7 +76,7 @@ function renderRows(items) {
       <td>${escapeHtml(m.username)}</td>
       <td>${escapeHtml(m.nickname)}</td>
       <td>${escapeHtml(m.writerApplyReason)}</td>
-      <td class="row">${manageCell(m.memberId)}</td>
+      <td><div class="row">${manageCell(m.memberId)}</div></td>
     </tr>
   `).join('');
 }
