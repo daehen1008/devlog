@@ -1,6 +1,5 @@
 package com.ptech.devlog.post.Repository;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -14,7 +13,6 @@ import org.springframework.data.repository.query.Param;
 
 import com.ptech.devlog.post.entity.Post;
 import com.ptech.devlog.post.entity.PostStatus;
-import com.ptech.devlog.tag.entity.Tag;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
 	
@@ -166,4 +164,11 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 			+ "SET p.commentCnt = p.commentCnt + 1 "
 			+ "WHERE p.id = :postId")
 	int increaseCommentCount(@Param("postId") Long postId);
+
+	@Modifying
+	@Query("UPDATE Post p "
+			+ "SET p.commentCnt = p.commentCnt - 1 "
+			+ "WHERE p.id = :postId "
+			+ "AND p.commentCnt > 0")
+	int decreaseCommentCount(@Param("postId") Long postId);
 }

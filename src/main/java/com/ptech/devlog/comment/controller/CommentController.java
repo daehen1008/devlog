@@ -60,19 +60,19 @@ public class CommentController {
     @Operation(summary = "[API-203] 댓글 수정", description = "권한: 댓글 작성자 · 오류: 403 FORBIDDEN, 404 COMMENT_NOT_FOUND")
     @PatchMapping("/comments/{commentId}")
     public ApiResponse<Void> updateComment(
+            @AuthenticationPrincipal Long loginMemberId,
             @PathVariable Long commentId,
             @Valid @RequestBody CommentDto.UpdateRequest request) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-203] return ApiResponse.ok(commentService.updateComment(loginMemberId, commentId, request));
+        commentService.updateComment(loginMemberId, commentId, request);
         return ApiResponse.ok();
     }
 
     @Operation(summary = "[API-204] 댓글 삭제", description = "권한: 댓글 작성자, 글 작성자, ADMIN · 대댓글이 있으면 \"삭제된 댓글입니다.\"로 표시")
     @DeleteMapping("/comments/{commentId}")
     public ApiResponse<Void> deleteComment(
+            @AuthenticationPrincipal Long loginMemberId,
             @PathVariable Long commentId) {
-        // 로그인 회원: JWT 구현 후 @AuthenticationPrincipal 로 받기
-        // TODO [API-204] return ApiResponse.ok(commentService.deleteComment(loginMemberId, commentId));
+        commentService.deleteComment(loginMemberId, commentId);
         return ApiResponse.ok();
     }
 }

@@ -46,8 +46,6 @@ public class CommentService {
     private final PostRepository postRepository;
     private final MemberRepository memberRepository;
 
-    // TODO: [API-203 ~ 204] 컨트롤러의 TODO에 적힌 메서드를 구현
-
     /** [API-417] 관리자 댓글 목록 - 작성일 최신순, 삭제된 댓글 제외, 숨김 댓글 포함 */
     public PageResponse<AdminDto.ContentsCommentItem> getCommentsForAdmin(String keyword, int page, int size) {
         String kw = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
@@ -116,6 +114,49 @@ public class CommentService {
         }
 
         return new CommentDto.CreateResponse(savedComment.getId());
+    }
+
+    /** [API-203] 댓글 수정 - 삭제되지 않은 댓글은 작성자만 수정할 수 있다. */
+    @Transactional
+    public void updateComment(Long loginMemberId, Long commentId, CommentDto.UpdateRequest request) {
+        Comment comment = commentRepository.findByIdAndDeletedYn(commentId, "N")
+                .orElseThrow(() -> new BusinessException(ErrorCode.COMMENT_NOT_FOUND));
+
+        if (!comment.isWrittenBy(loginMemberId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+
+        // HTML 태그를 제거한 뒤에도 내용이 남아 있어야 한다.
+        String content = HtmlCleaner.clean(request.content());
+        if (content.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        comment.update(content);
+    }
+
+    /** [API-204] 댓글 작성자, 게시글 작성자 또는 관리자가 댓글을 삭제할 수 있다. */
+    @Transactional
+    public void deleteComment(Long loginMemberId, Long commentId) {
+        Comment comment = commentRepository.findByIdAndDeletedYn(commentId, "N")
+                .orElseThrow(() -> new BusinessException(ErrorCode.COMMENT_NOT_FOUND));
+
+        boolean isCommentOwner = comment.isWrittenBy(loginMemberId);
+        boolean isPostOwner = comment.getPost().isWrittenBy(loginMemberId);
+
+        Member loginMember = memberRepository.findById(loginMemberId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
+        boolean isAdmin = loginMember.getRole() == MemberRole.ADMIN;
+
+        boolean canDelete = isCommentOwner || isPostOwner || isAdmin;
+        if (!canDelete) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+
+        // 대댓글은 그대로 두고 삭제한 댓글 한 건만 게시글의 댓글 수에서 제외한다.
+        comment.softDelete();
+        Long postId = comment.getPost().getId();
+        postRepository.decreaseCommentCount(postId);
     }
 
     /**
