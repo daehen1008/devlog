@@ -7,6 +7,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
+
 import com.ptech.devlog.global.exception.BusinessException;
 import com.ptech.devlog.global.exception.ErrorCode;
 import com.ptech.devlog.global.security.JwtProvider;
@@ -147,13 +150,70 @@ public class AuthService {
                 .build();
 
         // 5. 신규 회원 정보를 데이터베이스에 저장
-        Member savedMember = memberRepository.save(member);
+        Member savedMember;
+
+        try {
+            savedMember = memberRepository.saveAndFlush(member);
+
+        } catch (DataIntegrityViolationException e) {
+
+            // 동시 회원가입 시 발생하는 중복 저장 예외 처리
+            throw handleSignupDuplicate(e);
+        }
 
         // 6. 회원 번호와 아이디를 응답 DTO로 반환
         return new AuthDto.SignupResponse(
                 savedMember.getId(),
                 savedMember.getUsername()
         );
+    }
+    
+    /**
+     * 동시 회원가입 시 발생하는 중복 저장 예외 처리
+     */
+    private RuntimeException handleSignupDuplicate(
+            DataIntegrityViolationException e) {
+
+        Throwable cause = e;
+
+        while (cause != null) {
+
+            if (cause instanceof ConstraintViolationException violation) {
+
+                // MySQL 중복 저장 오류(1062) 확인
+                if (violation.getSQLException().getErrorCode() != 1062) {
+                    return e;
+                }
+
+                String constraint = violation.getConstraintName();
+
+                if (constraint != null) {
+
+                    // 테이블명을 제외한 제약조건 이름 추출
+                    constraint = constraint.substring(
+                            constraint.lastIndexOf('.') + 1);
+
+                    // 이메일 중복
+                    if ("UKmbmcqelty0fbrvxp1q58dn57t"
+                            .equalsIgnoreCase(constraint)) {
+                        return new BusinessException(
+                                ErrorCode.DUPLICATE_EMAIL);
+                    }
+
+                    // 아이디 중복
+                    if ("UKgc3jmn7c2abyo3wf6syln5t2i"
+                            .equalsIgnoreCase(constraint)) {
+                        return new BusinessException(
+                                ErrorCode.DUPLICATE_USERNAME);
+                    }
+                }
+            }
+
+            cause = cause.getCause();
+        }
+
+        // 기타 DB 오류는 기존 예외 처리 유지
+        return e;
     }
 
     /**
