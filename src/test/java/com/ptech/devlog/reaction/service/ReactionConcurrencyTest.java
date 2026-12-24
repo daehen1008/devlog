@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.ptech.devlog.category.entity.Category;
@@ -27,6 +28,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
 @SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=none")
+@ActiveProfiles("test")
 class ReactionConcurrencyTest {
     @Autowired
     private ReactionService reactionService;
@@ -152,8 +154,6 @@ class ReactionConcurrencyTest {
 
             assertThat(readyLatch.await(5, TimeUnit.SECONDS)).isTrue();
 
-            System.out.println("메인 스레드 출발 신호");
-
             startLatch.countDown();
 
             var results = List.of(a.get(), b.get());
@@ -204,8 +204,6 @@ class ReactionConcurrencyTest {
             var b = executor.submit(task);
 
             assertThat(readyLatch.await(5, TimeUnit.SECONDS)).isTrue();
-
-            System.out.println("메인 스레드 출발 신호");
 
             startLatch.countDown();
 
