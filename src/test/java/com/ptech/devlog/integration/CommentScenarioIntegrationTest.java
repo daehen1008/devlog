@@ -3,7 +3,6 @@ package com.ptech.devlog.integration;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +42,6 @@ class CommentScenarioIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    @Disabled("API-201 댓글 목록 미구현 - 구현 후 활성화")
     @DisplayName("[시나리오 4] 댓글 목록에서 대댓글이 부모 댓글의 replies 안에 나온다")
     void reply_listedUnderParent() throws Exception {
         Fixture f = publishedPostWithUsers("s4list");
@@ -118,7 +116,6 @@ class CommentScenarioIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    @Disabled("API-201 댓글 목록 미구현 - 구현 후 활성화")
     @DisplayName("[시나리오 9] 숨긴 댓글은 댓글 목록에서 숨김 문구로 바뀐다")
     void adminHidesComment_listShowsHiddenText() throws Exception {
         Fixture f = publishedPostWithUsers("s9list");
@@ -140,7 +137,6 @@ class CommentScenarioIntegrationTest extends IntegrationTestSupport {
     // ===================================================
 
     @Test
-    @Disabled("API-201 댓글 목록 미구현 - 구현 후 활성화")
     @DisplayName("[시나리오 1] 등록한 댓글이 댓글 목록에 나온다")
     void createComment_listed() throws Exception {
         Fixture f = publishedPostWithUsers("s1list");
