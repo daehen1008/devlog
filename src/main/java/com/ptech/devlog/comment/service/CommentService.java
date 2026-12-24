@@ -87,9 +87,9 @@ public class CommentService {
         Comment parent = null;
 
         if (parentId != null) {
-        	parent = commentRepository.findByIdAndDeletedYn(parentId, "N")
-        	        .orElseThrow(() -> new BusinessException(ErrorCode.COMMENT_NOT_FOUND));
-        	
+            parent = commentRepository.findForUpdateByIdAndDeletedYn(parentId, "N")
+                    .orElseThrow(() -> new BusinessException(ErrorCode.COMMENT_NOT_FOUND));
+
             if (parent.getParent() != null) {
                 throw new BusinessException(ErrorCode.REPLY_DEPTH_EXCEEDED);
             }
@@ -106,12 +106,14 @@ public class CommentService {
         }
 
         Comment comment = new Comment(post, writer, parent, content);
-        Comment savedComment = commentRepository.save(comment);
 
+        // 동시 작성 시 잠금 전환으로 인한 교착을 줄이기 위해 게시글을 먼저 갱신한다.
         int updatedRows = postRepository.increaseCommentCount(postId);
         if (updatedRows == 0) {
             throw new BusinessException(ErrorCode.POST_NOT_FOUND);
         }
+
+        Comment savedComment = commentRepository.save(comment);
 
         return new CommentDto.CreateResponse(savedComment.getId());
     }
@@ -138,7 +140,7 @@ public class CommentService {
     /** [API-204] 댓글 작성자, 게시글 작성자 또는 관리자가 댓글을 삭제할 수 있다. */
     @Transactional
     public void deleteComment(Long loginMemberId, Long commentId) {
-        Comment comment = commentRepository.findByIdAndDeletedYn(commentId, "N")
+        Comment comment = commentRepository.findForUpdateByIdAndDeletedYn(commentId, "N")
                 .orElseThrow(() -> new BusinessException(ErrorCode.COMMENT_NOT_FOUND));
 
         boolean isCommentOwner = comment.isWrittenBy(loginMemberId);

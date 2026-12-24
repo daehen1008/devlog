@@ -24,6 +24,7 @@ import com.ptech.devlog.post.Repository.PostRepository;
 import com.ptech.devlog.post.entity.Post;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 @DataJpaTest
 @ActiveProfiles("test")
@@ -211,5 +212,23 @@ class CommentRepositoryTest {
         // then
         Post savedPost = postRepository.findById(post.getId()).orElseThrow();
         assertThat(savedPost.getCommentCnt()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("[API-204] 댓글 삭제 시 대상 댓글에 쓰기 잠금이 걸린다")
+    void deleteComment_locksTargetComment() {
+        // given
+        Comment comment = new Comment(post, writer, null, "삭제 대상");
+        em.persist(comment);
+        postRepository.increaseCommentCount(post.getId());
+        em.flush();
+        em.clear();
+
+        // when
+        commentService.deleteComment(writer.getId(), comment.getId());
+
+        // then
+        Comment target = em.find(Comment.class, comment.getId());
+        assertThat(em.getLockMode(target)).isEqualTo(LockModeType.PESSIMISTIC_WRITE);
     }
 }
