@@ -218,12 +218,10 @@
 		).toUpperCase();
 
 		const isLoggedIn = Boolean(token);
-		return { isLoggedIn, nickname, username, role };
+		return { isLoggedIn, nickname, username, role, token };
 	}
 
-	function syncHeaderUI() {
-
-	    const info = getCurrentSessionInfo();
+	function syncHeaderUI(info) {
 
 	    // 1. 회원 권한 확인
 	    const isLoggedIn = info.isLoggedIn;
@@ -318,6 +316,65 @@
 	            '/@' + encodeURIComponent(info.username);
 	    }
 	}
+		    // API-011을 이용하여 최신 회원 권한 조회
+		    async function refreshHeaderUI() {
 
-		syncHeaderUI();
-})();
+		        const info = getCurrentSessionInfo();
+
+		        // 비로그인 상태에서는 API 요청하지 않음
+		        if (!info.isLoggedIn) {
+		            syncHeaderUI(info);
+		            return;
+		        }
+
+		        // 최신 권한 확인 전에는 권한 전용 메뉴 숨김
+		        syncHeaderUI({
+		            ...info,
+		            role: ''
+		        });
+
+		        try {
+		            const response = await fetch('/api/members/me', {
+		                method: 'GET',
+		                headers: {
+		                    'Authorization': 'Bearer ' + info.token,
+		                    'Accept': 'application/json'
+		                },
+		                cache: 'no-store'
+		            });
+
+		            // 회원 정보 조회 실패
+		            if (!response.ok) {
+		                console.warn(
+		                    '최신 회원 정보 조회 실패:',
+		                    response.status
+		                );
+		                return;
+		            }
+
+		            const result = await response.json();
+
+		            // 정상 응답 및 회원 정보 확인
+		            if (!result.success || !result.data?.role) {
+		                return;
+		            }
+
+		            // 요청 도중 로그아웃하거나 계정이 변경된 경우
+		            if (getCurrentSessionInfo().token !== info.token) {
+		                return;
+		            }
+
+		            // DB에서 조회한 최신 권한으로 헤더 갱신
+		            syncHeaderUI({
+		                ...info,
+		                role: String(result.data.role).trim().toUpperCase()
+		            });
+
+		        } catch (error) {
+		            console.error('회원 권한 조회 실패:', error);
+		        }
+		    }
+
+		    refreshHeaderUI();
+
+	})();
