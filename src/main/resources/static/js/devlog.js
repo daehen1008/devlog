@@ -221,6 +221,35 @@
 		return { isLoggedIn, nickname, username, role, token };
 	}
 
+	// 공통 헤더 프로필 이미지 갱신
+	function updateHeaderProfileImage(profileImageUrl) {
+
+	    const image = $('#headerProfileImage');
+
+	    if (!image) return;
+
+	    // 기본 프로필 상태로 초기화
+	    image.hidden = true;
+	    image.onload = null;
+	    image.onerror = null;
+	    image.removeAttribute('src');
+
+	    // 등록된 프로필 이미지가 없는 경우
+	    if (!profileImageUrl) return;
+
+	    // 이미지 로딩 성공 시 표시
+	    image.onload = () => {
+	        image.hidden = false;
+	    };
+
+	    // 이미지 로딩 실패 시 기본 프로필 유지
+	    image.onerror = () => {
+	        image.hidden = true;
+	    };
+
+	    image.src = profileImageUrl;
+	}
+	
 	function syncHeaderUI(info) {
 
 	    // 1. 회원 권한 확인
@@ -294,6 +323,9 @@
 	    setVisible('#btnUserMenu', isLoggedIn);
 	    setVisible('#menuMyPage', isLoggedIn);
 	    setVisible('#menuLogout', isLoggedIn);
+		
+		// 공통 헤더 프로필 이미지 표시
+		updateHeaderProfileImage(isLoggedIn ? info.profileImageUrl : null);
 
 	    // 작성자 및 관리자 공통 메뉴
 	    setVisible('#menuMyBlog', canWrite);
@@ -367,7 +399,8 @@
 		            // DB에서 조회한 최신 권한으로 헤더 갱신
 		            syncHeaderUI({
 		                ...info,
-		                role: String(result.data.role).trim().toUpperCase()
+		                role: String(result.data.role).trim().toUpperCase(),
+						profileImageUrl: result.data.profileImageUrl
 		            });
 
 		        } catch (error) {
