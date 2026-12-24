@@ -100,7 +100,8 @@ class CommentServiceTest {
         given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(writer));
 
         Comment parent = mock(Comment.class);
-        given(commentRepository.findByIdAndDeletedYn(parentId, "N")).willReturn(Optional.of(parent));
+        given(commentRepository.findForUpdateByIdAndDeletedYn(parentId, "N"))
+                .willReturn(Optional.of(parent));
         given(parent.getParent()).willReturn(null);
         given(parent.getPost()).willReturn(post);
         given(post.getId()).willReturn(postId);
@@ -138,7 +139,8 @@ class CommentServiceTest {
         given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(writer));
 
         Comment parent = mock(Comment.class);
-        given(commentRepository.findByIdAndDeletedYn(parentId, "N")).willReturn(Optional.of(parent));
+        given(commentRepository.findForUpdateByIdAndDeletedYn(parentId, "N"))
+                .willReturn(Optional.of(parent));
         given(parent.getParent()).willReturn(mock(Comment.class));
 
         // when & then
@@ -170,7 +172,8 @@ class CommentServiceTest {
         given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(writer));
 
         Comment parent = mock(Comment.class);
-        given(commentRepository.findByIdAndDeletedYn(parentId, "N")).willReturn(Optional.of(parent));
+        given(commentRepository.findForUpdateByIdAndDeletedYn(parentId, "N"))
+                .willReturn(Optional.of(parent));
         given(parent.getParent()).willReturn(null);
 
         Post otherPost = mock(Post.class);
@@ -205,7 +208,8 @@ class CommentServiceTest {
         Member writer = mock(Member.class);
         given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(writer));
 
-        given(commentRepository.findByIdAndDeletedYn(parentId, "N")).willReturn(Optional.empty());
+        given(commentRepository.findForUpdateByIdAndDeletedYn(parentId, "N"))
+                .willReturn(Optional.empty());
 
         // when & then
         assertThatThrownBy(() -> commentService.createComment(loginMemberId, postId, request))
@@ -904,7 +908,8 @@ class CommentServiceTest {
         Long postId = 1L;
 
         Comment comment = mock(Comment.class);
-        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.of(comment));
+        given(commentRepository.findForUpdateByIdAndDeletedYn(commentId, "N"))
+                .willReturn(Optional.of(comment));
         given(comment.isWrittenBy(loginMemberId)).willReturn(true);
 
         Post post = mock(Post.class);
@@ -933,7 +938,8 @@ class CommentServiceTest {
         Long postId = 1L;
 
         Comment comment = mock(Comment.class);
-        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.of(comment));
+        given(commentRepository.findForUpdateByIdAndDeletedYn(commentId, "N"))
+                .willReturn(Optional.of(comment));
         given(comment.isWrittenBy(loginMemberId)).willReturn(false);
 
         Post post = mock(Post.class);
@@ -962,7 +968,8 @@ class CommentServiceTest {
         Long postId = 1L;
 
         Comment comment = mock(Comment.class);
-        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.of(comment));
+        given(commentRepository.findForUpdateByIdAndDeletedYn(commentId, "N"))
+                .willReturn(Optional.of(comment));
         given(comment.isWrittenBy(loginMemberId)).willReturn(false);
 
         Post post = mock(Post.class);
@@ -990,7 +997,8 @@ class CommentServiceTest {
         Long commentId = 6L;
 
         Comment comment = mock(Comment.class);
-        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.of(comment));
+        given(commentRepository.findForUpdateByIdAndDeletedYn(commentId, "N"))
+                .willReturn(Optional.of(comment));
         given(comment.isWrittenBy(loginMemberId)).willReturn(false);
 
         Post post = mock(Post.class);
@@ -1018,7 +1026,8 @@ class CommentServiceTest {
         Long loginMemberId = 31L;
         Long commentId = 6L;
 
-        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.empty());
+        given(commentRepository.findForUpdateByIdAndDeletedYn(commentId, "N"))
+                .willReturn(Optional.empty());
 
         // when & then
         assertThatThrownBy(() -> commentService.deleteComment(loginMemberId, commentId))

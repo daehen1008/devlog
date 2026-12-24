@@ -6,15 +6,22 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.ptech.devlog.comment.entity.Comment;
 
+import jakarta.persistence.LockModeType;
+
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 
     /** 삭제 여부까지 맞는 댓글 조회 (삭제 안 된 댓글만 찾을 때 deletedYn = "N") */
     Optional<Comment> findByIdAndDeletedYn(Long id, String deletedYn);
+
+    /** 대댓글 작성과 댓글 삭제 시 대상 댓글을 먼저 잠근 뒤 게시글을 갱신한다. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Comment> findForUpdateByIdAndDeletedYn(Long id, String deletedYn);
 
     /**
      * [API-417] 관리자 댓글 목록 조회
