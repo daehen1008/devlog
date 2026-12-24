@@ -3,6 +3,8 @@ package com.ptech.devlog.comment.controller;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -115,6 +117,59 @@ class CommentControllerTest {
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
                 .andExpect(jsonPath("$.data[0].field").value("content"));
+
+        verifyNoInteractions(commentService);
+    }
+
+    @Test
+    @DisplayName("[API-203] 로그인하지 않으면 401 UNAUTHORIZED")
+    void updateComment_withoutLogin_returnsUnauthorized() throws Exception {
+        mockMvc.perform(patch("/api/comments/{commentId}", 6L)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "content": "댓글 수정 테스트"
+                        }
+                        """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verifyNoInteractions(commentService);
+    }
+
+    @ParameterizedTest(name = "댓글 수정 {0}자")
+    @ValueSource(ints = {0, 1001})
+    @DisplayName("[API-203] 내용이 비어 있거나 1,000자를 넘으면 400 INVALID_INPUT")
+    void updateComment_invalidContent_returnsBadRequest(int length) throws Exception {
+        // given
+        var login = UsernamePasswordAuthenticationToken.authenticated(
+                31L, null, AuthorityUtils.createAuthorityList("ROLE_USER"));
+
+        String content = "가".repeat(length);
+
+        // when & then
+        mockMvc.perform(patch("/api/comments/{commentId}", 6L)
+                .with(authentication(login))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"content": "%s"}
+                        """.formatted(content)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                .andExpect(jsonPath("$.data[0].field").value("content"));
+
+        verifyNoInteractions(commentService);
+    }
+
+    @Test
+    @DisplayName("[API-204] 로그인하지 않으면 401 UNAUTHORIZED")
+    void deleteComment_withoutLogin_returnsUnauthorized() throws Exception {
+        mockMvc.perform(delete("/api/comments/{commentId}", 6L))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
         verifyNoInteractions(commentService);
     }

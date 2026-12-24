@@ -791,7 +791,241 @@ class CommentServiceTest {
         // then
         PageRequest expectedPageable = PageRequest.of(1, 10, Sort.by(Sort.Direction.ASC, "createdAt", "id"));
         then(commentRepository).should().findRootCommentsByPostId(postId, expectedPageable);
-        
     }
 
+    @Test
+    @DisplayName("[API-203] 본인이 작성한 댓글을 정상적으로 수정한다")
+    void updateComment_success() {
+        // given
+        Long loginMemberId = 31L;
+        Long commentId = 6L;
+
+        CommentDto.UpdateRequest request = new CommentDto.UpdateRequest("댓글 수정 테스트");
+
+        Comment comment = mock(Comment.class);
+        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.of(comment));
+        given(comment.isWrittenBy(loginMemberId)).willReturn(true);
+
+        // when
+        commentService.updateComment(loginMemberId, commentId, request);
+
+        // then
+        then(comment).should().update("댓글 수정 테스트");
+    }
+
+    @Test
+    @DisplayName("[API-203] 다른 회원의 댓글을 수정하면 403 FORBIDDEN 예외가 발생한다")
+    void updateComment_notOwner_throwsException() {
+        // given
+        Long loginMemberId = 31L;
+        Long commentId = 6L;
+
+        CommentDto.UpdateRequest request = new CommentDto.UpdateRequest("댓글 수정 테스트");
+
+        Comment comment = mock(Comment.class);
+        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.of(comment));
+        given(comment.isWrittenBy(loginMemberId)).willReturn(false);
+
+        // when & then
+        assertThatThrownBy(() -> commentService.updateComment(loginMemberId, commentId, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.FORBIDDEN);
+
+        then(comment).should(never()).update(any());
+    }
+
+    @Test
+    @DisplayName("[API-203] 존재하지 않는 댓글이면 404 COMMENT_NOT_FOUND 예외가 발생한다")
+    void updateComment_notFound_throwsException() {
+        // given
+        Long loginMemberId = 31L;
+        Long commentId = 6L;
+
+        CommentDto.UpdateRequest request = new CommentDto.UpdateRequest("댓글 수정 테스트");
+
+        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> commentService.updateComment(loginMemberId, commentId, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.COMMENT_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("[API-203] HTML 태그 제거 후 내용이 비어 있으면 INVALID_INPUT 예외가 발생한다")
+    void updateComment_blankAfterCleaning_throwsException() {
+        // given
+        Long loginMemberId = 31L;
+        Long commentId = 6L;
+
+        CommentDto.UpdateRequest request = new CommentDto.UpdateRequest("<b></b>");
+
+        Comment comment = mock(Comment.class);
+        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.of(comment));
+        given(comment.isWrittenBy(loginMemberId)).willReturn(true);
+
+        // when & then
+        assertThatThrownBy(() -> commentService.updateComment(loginMemberId, commentId, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_INPUT);
+
+        then(comment).should(never()).update(any());
+    }
+
+    @Test
+    @DisplayName("[API-203] 댓글 수정 시 HTML 태그를 제거하고 수정한다")
+    void updateComment_htmlContent_removesHtmlTags() {
+        // given
+        Long loginMemberId = 31L;
+        Long commentId = 6L;
+
+        CommentDto.UpdateRequest request = new CommentDto.UpdateRequest("<b>테스트</b>");
+
+        Comment comment = mock(Comment.class);
+        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.of(comment));
+        given(comment.isWrittenBy(loginMemberId)).willReturn(true);
+
+        // when
+        commentService.updateComment(loginMemberId, commentId, request);
+
+        // then
+        then(comment).should().update("테스트");
+    }
+
+    @Test
+    @DisplayName("[API-204] 본인 댓글을 삭제하면 소프트 삭제되고 댓글 수가 1 감소한다")
+    void deleteComment_success() {
+        // given
+        Long loginMemberId = 31L;
+        Long commentId = 6L;
+        Long postId = 1L;
+
+        Comment comment = mock(Comment.class);
+        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.of(comment));
+        given(comment.isWrittenBy(loginMemberId)).willReturn(true);
+
+        Post post = mock(Post.class);
+        given(comment.getPost()).willReturn(post);
+        given(post.isWrittenBy(loginMemberId)).willReturn(false);
+        given(post.getId()).willReturn(postId);
+
+        Member loginMember = mock(Member.class);
+        given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(loginMember));
+        given(loginMember.getRole()).willReturn(MemberRole.USER);
+
+        // when
+        commentService.deleteComment(loginMemberId, commentId);
+
+        // then
+        then(comment).should().softDelete();
+        then(postRepository).should().decreaseCommentCount(postId);
+    }
+
+    @Test
+    @DisplayName("[API-204] 게시글 작성자는 자신의 글에 달린 다른 회원의 댓글을 삭제할 수 있다")
+    void deleteComment_postOwner_success() {
+        // given
+        Long loginMemberId = 31L;
+        Long commentId = 6L;
+        Long postId = 1L;
+
+        Comment comment = mock(Comment.class);
+        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.of(comment));
+        given(comment.isWrittenBy(loginMemberId)).willReturn(false);
+
+        Post post = mock(Post.class);
+        given(comment.getPost()).willReturn(post);
+        given(post.isWrittenBy(loginMemberId)).willReturn(true);
+        given(post.getId()).willReturn(postId);
+
+        Member loginMember = mock(Member.class);
+        given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(loginMember));
+        given(loginMember.getRole()).willReturn(MemberRole.USER);
+
+        // when
+        commentService.deleteComment(loginMemberId, commentId);
+
+        // then
+        then(comment).should().softDelete();
+        then(postRepository).should().decreaseCommentCount(postId);
+    }
+
+    @Test
+    @DisplayName("[API-204] 관리자는 다른 회원의 댓글을 삭제할 수 있다")
+    void deleteComment_admin_success() {
+        // given
+        Long loginMemberId = 31L;
+        Long commentId = 6L;
+        Long postId = 1L;
+
+        Comment comment = mock(Comment.class);
+        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.of(comment));
+        given(comment.isWrittenBy(loginMemberId)).willReturn(false);
+
+        Post post = mock(Post.class);
+        given(comment.getPost()).willReturn(post);
+        given(post.isWrittenBy(loginMemberId)).willReturn(false);
+        given(post.getId()).willReturn(postId);
+
+        Member loginMember = mock(Member.class);
+        given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(loginMember));
+        given(loginMember.getRole()).willReturn(MemberRole.ADMIN);
+
+        // when
+        commentService.deleteComment(loginMemberId, commentId);
+
+        // then
+        then(comment).should().softDelete();
+        then(postRepository).should().decreaseCommentCount(postId);
+    }
+
+    @Test
+    @DisplayName("[API-204] 삭제 권한이 없으면 403 FORBIDDEN 예외가 발생한다")
+    void deleteComment_notAuthorized_throwsException() {
+        // given
+        Long loginMemberId = 31L;
+        Long commentId = 6L;
+
+        Comment comment = mock(Comment.class);
+        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.of(comment));
+        given(comment.isWrittenBy(loginMemberId)).willReturn(false);
+
+        Post post = mock(Post.class);
+        given(comment.getPost()).willReturn(post);
+        given(post.isWrittenBy(loginMemberId)).willReturn(false);
+
+        Member loginMember = mock(Member.class);
+        given(memberRepository.findById(loginMemberId)).willReturn(Optional.of(loginMember));
+        given(loginMember.getRole()).willReturn(MemberRole.USER);
+
+        // when & then
+        assertThatThrownBy(() -> commentService.deleteComment(loginMemberId, commentId))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.FORBIDDEN);
+
+        then(comment).should(never()).softDelete();
+        then(postRepository).should(never()).decreaseCommentCount(any());
+    }
+
+    @Test
+    @DisplayName("[API-204] 존재하지 않는 댓글이면 404 COMMENT_NOT_FOUND 예외가 발생한다")
+    void deleteComment_notFound_throwsException() {
+        // given
+        Long loginMemberId = 31L;
+        Long commentId = 6L;
+
+        given(commentRepository.findByIdAndDeletedYn(commentId, "N")).willReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> commentService.deleteComment(loginMemberId, commentId))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.COMMENT_NOT_FOUND);
+
+        then(postRepository).should(never()).decreaseCommentCount(any());
+    }
 }
