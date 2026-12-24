@@ -630,7 +630,7 @@
 				thumbEl.innerHTML = `<img src="${esc(rawThumb)}" alt="${esc(post.title || '썸네일')}" style="display:block;max-width:100%;max-height:360px;width:auto;height:auto;margin:0 auto;object-fit:contain;border-radius:8px;" onerror="const box=this.closest('.thumb'); if(box){ box.innerHTML=''; box.style.display='none'; }">`;
 			} else {
 				thumbEl.innerHTML = '';
-				//thumbEl.style.display = 'none'; // 상세 내용에서 thumbnail 상자 완전히 지우려면 주석 제거
+				// thumbEl.style.display = 'none'; // 상세 내용에서 thumbnail 상자 완전히 지우려면 주석 제거
 			}
 		}
 

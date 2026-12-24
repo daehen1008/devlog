@@ -1,6 +1,5 @@
 package com.ptech.devlog.post.Repository;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -14,7 +13,6 @@ import org.springframework.data.repository.query.Param;
 
 import com.ptech.devlog.post.entity.Post;
 import com.ptech.devlog.post.entity.PostStatus;
-import com.ptech.devlog.tag.entity.Tag;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
 	
@@ -25,6 +23,27 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	@Query(
 		value = """
 			SELECT p FROM Post p
+			LEFT JOIN FETCH p.writer w	
+			LEFT JOIN FETCH p.category c
+			WHERE p.status = :status
+			AND p.hiddenYn = :hiddenYn
+				""",
+		countQuery = """
+				SELECT COUNT(p) FROM Post p
+				WHERE p.status = :status
+				AND p.hiddenYn = :hiddenYn
+				"""
+	)
+	
+	Page<Post> findBasicFeed(
+			@Param("status") PostStatus status,
+			@Param("hiddenYn") String hiddenYn,
+			Pageable pageable
+			);
+	// tag 호출시 LOWER 삭제
+	@Query(
+		value = """
+			SELECT p FROM Post p
 	        LEFT JOIN FETCH p.writer w
 	        LEFT JOIN FETCH p.category c
 	        WHERE p.status = :status
@@ -32,29 +51,30 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	        AND (:categorySlug IS NULL OR c.slug = :categorySlug)
 	        AND (:username IS NULL OR w.username = :username)
 	        AND (:fromDate IS NULL OR p.publishedAt >= :fromDate)
-	        AND (:tagName IS NULL OR EXISTS (
-				SELECT 1 FROM PostTag pt
+	        AND (:tagName IS NULL OR p.id IN (
+				SELECT pt.post.id 
+				FROM PostTag pt
 				JOIN pt.tag t
-				WHERE pt.post = p AND LOWER(t.name) = :tagName))
+				WHERE t.name = :tagName))
 	        AND (
 	        :keyword IS NULL OR
 	        LOWER(p.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR
 	        LOWER(COALESCE(p.summary, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
 	        )
 	        """,
+	     // countQuery에서 불필요한 내용 제거 _ tag 호출시 LOWER삭제
 	        countQuery = """
 	        SELECT COUNT(p) FROM Post p
-	        LEFT JOIN p.writer w
-	        LEFT JOIN p.category c
 	        WHERE p.status = :status
 	        AND p.hiddenYn = :hiddenYn
-	        AND (:categorySlug IS NULL OR c.slug = :categorySlug)
-	        AND (:username IS NULL OR w.username = :username)
+	        AND (:categorySlug IS NULL OR p.category.slug = :categorySlug)
+	        AND (:username IS NULL OR p.writer.username = :username)
 	        AND (:fromDate IS NULL OR p.publishedAt >= :fromDate)
-	        AND (:tagName IS NULL OR EXISTS (
-	        	SELECT 1 FROM PostTag pt
-	        	JOIN pt.tag t
-	        	WHERE pt.post = p AND LOWER(t.name) = :tagName))
+	        AND (:tagName IS NULL OR p.id IN (
+				SELECT pt.post.id
+				FROM PostTag pt
+				JOIN pt.tag t
+				WHERE t.name = :tagName))
 	        AND (
 	        :keyword IS NULL OR
 	        LOWER(p.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR
@@ -73,6 +93,72 @@ public interface PostRepository extends JpaRepository<Post, Long> {
         @Param("keyword") String keyword,
         Pageable pageable
     );
+	
+	// 카테고리 필터 전용 (다른 검색/태그/작성자/날짜 조건이 없을 때 사용)
+	@Query(
+	    value = """
+	        SELECT p
+	        FROM Post p
+	        LEFT JOIN FETCH p.writer w
+	        LEFT JOIN FETCH p.category c
+	        WHERE p.status = :status
+	          AND p.hiddenYn = :hiddenYn
+	          AND c.slug = :categorySlug
+	        """,
+	    countQuery = """
+	        SELECT COUNT(p.id)
+	        FROM Post p
+	        JOIN p.category c
+	        WHERE p.status = :status
+	          AND p.hiddenYn = :hiddenYn
+	          AND c.slug = :categorySlug
+	        """
+	)
+	Page<Post> findFeedByCategorySlug(
+	    @Param("status") PostStatus status,
+	    @Param("hiddenYn") String hiddenYn,
+	    @Param("categorySlug") String categorySlug,
+	    Pageable pageable
+	);	
+	
+	
+	
+	// 태그 필터 전용 피드 조회 (엔티티 필드명 p.id / pt.tag.id 기준으로 검증 통과)
+	@Query(
+	    value = """
+	        SELECT p FROM Post p
+	        LEFT JOIN FETCH p.writer w
+	        LEFT JOIN FETCH p.category c
+	        WHERE p.status = :status
+	          AND p.hiddenYn = :hiddenYn
+	          AND (:categorySlug IS NULL OR c.slug = :categorySlug)
+	          AND p.id IN (
+	              SELECT pt.post.id
+	              FROM PostTag pt
+	              WHERE pt.tag.id = :tagId
+	          )
+	        """,
+	    countQuery = """
+	        SELECT COUNT(p.id) FROM Post p
+	        WHERE p.status = :status
+	          AND p.hiddenYn = :hiddenYn
+	          AND (:categorySlug IS NULL OR p.category.slug = :categorySlug)
+	          AND p.id IN (
+	              SELECT pt.post.id
+	              FROM PostTag pt
+	              WHERE pt.tag.id = :tagId
+	          )
+	        """
+	)
+	Page<Post> searchFeedByTagId(
+	        @Param("status") PostStatus status,
+	        @Param("hiddenYn") String hiddenYn,
+	        @Param("categorySlug") String categorySlug,
+	        @Param("tagId") Long tagId,
+	        Pageable pageable
+	);
+	
+	
 	
 	/**
 	 * [API-016] 내 글 관리 목록 조회
@@ -104,6 +190,46 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	    @Param("deletedStatus") PostStatus deletedStatus,
 	    @Param("status") PostStatus status,
 	    Pageable pageable
+	);
+	
+	// keyword 검색 전용 (FULLTEXT 매칭 + 카운트 분리)
+	// AND MATCH(p.title  오류는 IDE 파서 오탐지(기동에는 이상이 없음)
+	@Query(
+		value = """
+			SELECT p.*
+			FROM post p
+			WHERE p.status = :status
+			AND p.hidden_Yn = :hiddenYn
+			AND MATCH(p.title, p.summary) AGAINST (:keyword IN BOOLEAN MODE)
+			ORDER BY p.published_at DESC, p.post_id DESC
+			LIMIT :limit OFFSET :offset
+			""",
+		nativeQuery = true
+	)
+
+	List<Post> searchFeedByFullText(
+		@Param("status") String status,
+		@Param("hiddenYn") String hiddenYn,
+		@Param("keyword") String keyword,
+		@Param("limit") int limit,
+		@Param("offset") int offset
+	);
+	
+	// AND MATCH(p.title 오류는 IDE 파서 오탐지(기동에는 이상이 없음)
+	@Query(
+		value = """
+			SELECT COUNT(*)
+			FROM post p
+			WHERE p.status = :status
+			AND p.hidden_Yn = 'N'
+			AND MATCH(p.title, p.summary) AGAINST (:keyword IN BOOLEAN MODE)
+			""",
+		nativeQuery = true
+	)
+	
+	long countFeedByFullText(
+		@Param("status") String status,
+		@Param("keyword") String keyword
 	);
 	
 	/**

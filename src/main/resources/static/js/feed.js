@@ -17,12 +17,14 @@
 	// 화면 카테고리 칩 텍스트 -> DB category.slug 매핑
 	const CATEGORY_SLUG_MAP = {
 		'전체': null,
-		'백엔드': 'back_end',
-		'프론트엔드': 'front_end',
+		'백엔드': 'backend',
+		'프론트엔드': 'frontend',
 		'DevOps': 'devops',
-		'CS': 'cs',
-		'AI·데이터': 'ai_data',
-		'커리어·회고': 'career_retrospective'
+		'데이터베이스': 'database',
+		'모바일': 'mobile',
+		'AI' : 'ai',
+		'보안': 'secirity',
+		'커리어': 'career'
 	};
 	
 	function getInitialPage() {
@@ -289,32 +291,7 @@
 	if(headerSearchInput && state.keyword && !headerSearchInput.value){
 		headerSearchInput.value = state.keyword;
 	}
-/*	const headerSearchInput = document.querySelector('input[data-act="hsearch"]');
-	if(headerSearchInput){
-		if(state.keyword && !headerSearchInput.value){
-			headerSearchInput.value = state.keyword;
-		}
-		headerSearchInput.addEventListener('keydown', (e) => {
-			if(e.key !== 'Enter') return;
-			e.preventDefault();
-			
-			const kw = headerSearchInput.value.trim();
-			persistPage(1);
-			
-			const isFeedPage = location.pathname === '/feed' || location.pathname === '/';
-			if(!isFeedPage){
-				const targetUrl = new URL('/feed', location.origin);
-				if(kw) targetUrl.searchParams.set('keyword', kw);
-				location.href = targetUrl.toString();
-				return;
-			}
-			
-			state.keyword = kw;
-			if(searchInput) searchInput.value = kw;
-			fetchFeed();
-		});
-	} 
-*/
+
 	document.addEventListener('keydown', (e) => {
 		if(e.key !== 'Backspace') return;
 		const tag = e.target?.tagName;
