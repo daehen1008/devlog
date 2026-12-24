@@ -26,22 +26,76 @@
 
     const successMessage =
         document.getElementById('passwordChangeSuccess');
+		
+	const currentPasswordLength =
+		document.getElementById('currentPasswordLength');
+
+	const newPasswordLength =
+		document.getElementById('newPasswordLength');
+
+	const showPasswords =
+		document.getElementById('showPasswords');
 
     // 비밀번호 변경 영역이 없는 페이지에서는 실행하지 않음
-    if (!currentPasswordInput
-            || !newPasswordInput
-            || !changeButton
-            || !errorMessage
-            || !successMessage) {
-        return;
-    }
+	if (!currentPasswordInput
+	        || !newPasswordInput
+	        || !changeButton
+	        || !errorMessage
+	        || !successMessage
+	        || !currentPasswordLength
+	        || !newPasswordLength
+	        || !showPasswords) {
 
+	    return;
+	}
     // 2. 중복 요청 방지를 위한 상태
     let isSubmitting = false;
 
     // 백엔드 DTO와 동일한 비밀번호 검사 규칙
     const passwordPattern =
         /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,20}$/;
+		
+		// 비밀번호 입력 길이 표시 및 20자 초과 처리
+		function updatePasswordLength() {
+
+		    const currentLength = currentPasswordInput.value.length;
+		    const newLength = newPasswordInput.value.length;
+
+		    // 현재 비밀번호 길이 표시
+		    currentPasswordLength.textContent =
+		        currentLength + '자';
+
+		    // 새 비밀번호 길이 표시
+		    const exceeded = newLength > 20;
+
+		    newPasswordLength.textContent =
+		        newLength + ' / 20자'
+		        + (exceeded ? ' (최대 길이 초과)' : '');
+
+		    newPasswordLength.style.color =
+		        exceeded ? '#dc2626' : '';
+
+		    newPasswordInput.setAttribute(
+		        'aria-invalid',
+		        String(exceeded)
+		    );
+
+		    // 20자 초과 또는 요청 진행 중에는 변경 차단
+		    changeButton.disabled =
+		        isSubmitting
+		        || exceeded
+		        || !sessionStorage.getItem('accessToken');
+		}
+
+		// 비밀번호 보기 및 숨기기
+		function togglePasswordVisibility() {
+
+		    const type =
+		        showPasswords.checked ? 'text' : 'password';
+
+		    currentPasswordInput.type = type;
+		    newPasswordInput.type = type;
+		}
 
     // 3. 기존 안내 메시지 초기화
     function clearMessages() {
@@ -80,18 +134,20 @@
         window.location.replace('/login');
     }
 
-    // 7. 요청 진행 상태 설정
-    function setSubmitting(submitting) {
+	// 7. 요청 진행 상태 설정
+	function setSubmitting(submitting) {
 
-        isSubmitting = submitting;
+	    isSubmitting = submitting;
 
-        currentPasswordInput.disabled = submitting;
-        newPasswordInput.disabled = submitting;
-        changeButton.disabled = submitting;
+	    currentPasswordInput.disabled = submitting;
+	    newPasswordInput.disabled = submitting;
+	    showPasswords.disabled = submitting;
 
-        changeButton.textContent =
-            submitting ? '변경 중...' : '변경';
-    }
+	    changeButton.textContent =
+	        submitting ? '변경 중...' : '변경';
+
+	    updatePasswordLength();
+	}
 
     // 8. 비밀번호 변경
     async function changePassword() {
@@ -133,6 +189,16 @@
             return;
         }
 
+		// 새 비밀번호 최대 길이 초과 검사
+		if (newPassword.length > 20) {
+
+		    showError('비밀번호는 20자 이하로 입력하세요.');
+
+		    newPasswordInput.focus();
+
+		    return;
+		}
+		
         // 11. 새 비밀번호 유효성 검사
         if (!passwordPattern.test(newPassword)) {
 
@@ -203,13 +269,20 @@
                 return;
             }
 
-            // 17. 비밀번호 변경 성공
-            currentPasswordInput.value = '';
-            newPasswordInput.value = '';
+			// 17. 비밀번호 변경 성공
+			currentPasswordInput.value = '';
+			newPasswordInput.value = '';
 
-            showSuccess(
-                '비밀번호가 정상적으로 변경되었습니다.'
-            );
+			// 다시 비밀번호 숨김 상태로 변경
+			showPasswords.checked = false;
+			togglePasswordVisibility();
+
+			// 글자 수 초기화
+			updatePasswordLength();
+
+			showSuccess(
+			    '비밀번호가 정상적으로 변경되었습니다.'
+			);
 
         } catch (error) {
 
@@ -225,16 +298,24 @@
         }
     }
 
-    // 19. 입력값 변경 시 기존 안내 메시지 초기화
-    currentPasswordInput.addEventListener(
-        'input',
-        clearMessages
-    );
+	// 19. 입력값 변경 시 메시지 초기화 및 길이 표시
+	currentPasswordInput.addEventListener('input', () => {
 
-    newPasswordInput.addEventListener(
-        'input',
-        clearMessages
-    );
+	    clearMessages();
+	    updatePasswordLength();
+	});
+
+	newPasswordInput.addEventListener('input', () => {
+
+	    clearMessages();
+	    updatePasswordLength();
+	});
+
+	// 비밀번호 보기 체크박스 이벤트
+	showPasswords.addEventListener(
+	    'change',
+	    togglePasswordVisibility
+	);
 
     // 20. 비밀번호 변경 버튼 클릭 이벤트
     changeButton.addEventListener(
@@ -242,14 +323,14 @@
         changePassword
     );
 
-    // 21. 로그인 토큰 확인 후 변경 버튼 활성화
-    if (sessionStorage.getItem('accessToken')) {
+	// 21. 로그인 토큰 확인 후 화면 상태 초기화
+	if (sessionStorage.getItem('accessToken')) {
 
-        changeButton.disabled = false;
+	    updatePasswordLength();
 
-    } else {
+	} else {
 
-        redirectToLogin();
-    }
+	    redirectToLogin();
+	}
 
 })();
