@@ -1,5 +1,8 @@
 package com.ptech.devlog.member.service;
 
+import org.jsoup.Jsoup;
+import org.jsoup.safety.Safelist;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -109,6 +112,25 @@ public class AuthService {
         if (memberRepository.existsByUsername(request.username())) {
             throw new BusinessException(ErrorCode.DUPLICATE_USERNAME);
         }
+        
+     // 닉네임 HTML 태그 제거 및 유효성 검증
+        String nickname = request.nickname();
+
+        if (nickname == null || nickname.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        // 닉네임의 HTML 태그 제거 (NFR-005)
+        nickname = Jsoup.clean(nickname, Safelist.none());
+        nickname = Jsoup.parse(nickname).text().strip();
+
+        // HTML 태그 제거 후 닉네임 유효성 재검증
+        if (nickname.isBlank()
+                || nickname.length() < 2
+                || nickname.length() > 20) {
+
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
 
         // 3. 비밀번호 BCrypt 암호화(단방향 해싱)
         String encodedPassword = passwordEncoder.encode(request.password());
@@ -121,7 +143,7 @@ public class AuthService {
                 .email(request.email())
                 .password(encodedPassword)
                 .username(request.username())
-                .nickname(request.nickname())
+                .nickname(nickname)
                 .build();
 
         // 5. 신규 회원 정보를 데이터베이스에 저장
