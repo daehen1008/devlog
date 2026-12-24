@@ -396,13 +396,45 @@
 		                return;
 		            }
 
-		            // DB에서 조회한 최신 권한으로 헤더 갱신
-		            syncHeaderUI({
-		                ...info,
-		                role: String(result.data.role).trim().toUpperCase(),
-						profileImageUrl: result.data.profileImageUrl
-		            });
+					// DB에서 조회한 최신 회원 권한
+					const latestRole = String(result.data.role)
+					    .trim()
+					    .toUpperCase()
+					    .replace(/^ROLE_/, '');
 
+					// sessionStorage의 로그인 회원 권한 갱신
+					try {
+					    const storedMember =
+					        sessionStorage.getItem('loginMember');
+
+					    if (storedMember) {
+
+					        const loginMember = JSON.parse(storedMember);
+
+					        if (loginMember
+					                && typeof loginMember === 'object'
+					                && !Array.isArray(loginMember)) {
+
+					            loginMember.role = latestRole;
+
+					            sessionStorage.setItem(
+					                'loginMember',
+					                JSON.stringify(loginMember)
+					            );
+					        }
+					    }
+
+					} catch (error) {
+					    console.warn('로그인 회원 권한 갱신 실패:', error);
+					}
+
+					// DB에서 조회한 최신 권한으로 헤더 갱신
+					syncHeaderUI({
+					    ...info,
+					    role: latestRole,
+					    profileImageUrl: result.data.profileImageUrl
+					});
+					
 		        } catch (error) {
 		            console.error('회원 권한 조회 실패:', error);
 		        }
