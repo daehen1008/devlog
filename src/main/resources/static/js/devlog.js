@@ -46,54 +46,56 @@
         );
     }
 
-    // 공통 클릭 이벤트
-    document.addEventListener('click', (e) => {
+	// 공통 클릭 이벤트
+	document.addEventListener('click', (e) => {
 
-        const t = e.target.closest(
-            '[data-go],[data-post],[data-act]'
-        );
+	    const t = e.target.closest(
+	        '[data-go],[data-post],[data-act]'
+	    );
 
-        const menu = $('#menu');
+	    const menu = $('#menu');
 
-        if (menu && !(t && t.dataset.act === 'menu')) {
-            menu.classList.remove('open');
-        }
+	    if (menu && !(t && t.dataset.act === 'menu')) {
+	        menu.classList.remove('open');
+	    }
 
-        if (!t) return;
+	    if (!t) return;
 
-        const d = t.dataset;
+	    const d = t.dataset;
 
-        if (d.post) {
-            location.href = '/posts/' + d.post;
-            return;
-        }
+	    if (d.post) {
+	        location.href = '/posts/' + d.post;
+	        return;
+	    }
 
-        if (d.go) {
-            location.href = ROUTES[d.go] || '/';
-            return;
-        }
+	    if (d.go) {
+	        location.href = ROUTES[d.go] || '/';
+	        return;
+	    }
 
-        switch (d.act) {
+	    switch (d.act) {
 
-            case 'menu':
-                menu && menu.classList.toggle('open');
-                break;
+	        case 'menu':
+	            menu && menu.classList.toggle('open');
+	            break;
 
-            case 'toast':
-                toast(d.msg);
-                break;
+	        case 'toast':
+	            toast(d.msg);
+	            break;
 
-			case 'logout':
-			    // 실제 로그아웃 처리는 logout.js에서 담당
-			    break;
+	        // 실제 처리는 각 화면 스크립트에서 담당
+	        case 'publish': // 발행: write.js
+	        case 'draft':   // 임시저장: write.js
+	        case 'logout':  // 로그아웃: logout.js
+	            break;
 
-            default:
-                if (d.act && d.act !== 'search'
-                        && d.act !== 'hsearch') {
-                    toast('API 연결 전이에요 (' + d.act + ')');
-                }
-        }
-    });
+	        default:
+	            if (d.act && d.act !== 'search'
+	                    && d.act !== 'hsearch') {
+	                toast('API 연결 전이에요 (' + d.act + ')');
+	            }
+	    }
+	});
 
     // 헤더 검색창에서 Enter → 피드 검색
     document.addEventListener('keydown', (e) => {
