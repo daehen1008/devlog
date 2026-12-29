@@ -55,6 +55,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Service
@@ -68,6 +70,55 @@ public class PostService {
     private final CategoryRepository categoryRepository;
     private final PostTagRepository postTagRepository;
     private final TagRepository tagRepository;
+
+    private static final long TAG_PAGE_IDS_CACHE_TTL_MS = 30_000L; // TTL 페이지ID 30초
+    private static final long TAG_COUNT_CACHE_TTL_MS = 300_000; // TTL 카운트 300초
+    
+    private record TagCountKey(Long tagId, String category) {}
+    private record TagPageKey(Long tagId, String category, int limit, int offset) {}
+    private record CachedCount(long value, long expiresAtMs) {}
+    private record CachedPageIds(List<Long> ids, long expiresAtMs) {}
+    private final Map<TagCountKey, CachedCount> tagCountCache = new ConcurrentHashMap<>();
+    private final Map<TagPageKey, CachedPageIds> tagPageIdsCache = new ConcurrentHashMap<>();
+    
+    // 카운트 캐시 조회
+    private long getCachedTagCount(Long tagId, String categorySlug) {
+        long now = System.currentTimeMillis();
+        TagCountKey key = new TagCountKey(tagId, categorySlug);
+        CachedCount cached = tagCountCache.get(key);
+        if (cached != null && cached.expiresAtMs() > now) {
+            return cached.value();
+        }
+        long count = (categorySlug == null)
+                ? postRepository.countByTagIdOnly(PostStatus.PUBLISHED, "N", tagId)
+                : postRepository.countByTagIdAndCategoryOnly(
+                        PostStatus.PUBLISHED.name(), "N", categorySlug, tagId);
+        tagCountCache.put(key, new CachedCount(count, now + TAG_COUNT_CACHE_TTL_MS));
+        return count;
+    }
+    
+    // 태그 캐시 조회
+    private List<Long> getCachedTagPageIds(Long tagId, String categorySlug, int limit, int offset) {
+        long now = System.currentTimeMillis();
+        TagPageKey key = new TagPageKey(tagId, categorySlug, limit, offset);
+        CachedPageIds cached = tagPageIdsCache.get(key);
+        if (cached != null && cached.expiresAtMs() > now) {
+            return cached.ids();
+        }
+        List<Long> ids = (categorySlug == null)
+                ? postRepository.findPostIdsByTagIdOnly(
+                        PostStatus.PUBLISHED.name(), "N", tagId, limit, offset)
+                : postRepository.findPostIdsByTagIdAndCategoryOnly(
+                        PostStatus.PUBLISHED.name(), "N", categorySlug, tagId, limit, offset);
+        tagPageIdsCache.put(key, new CachedPageIds(ids, now + TAG_PAGE_IDS_CACHE_TTL_MS));
+        return ids;
+    }
+    
+    private void clearTagCaches() {
+    	tagCountCache.clear();
+    	tagPageIdsCache.clear();
+    }
+    
     // GetFeed
     public PageResponse<PostDto.FeedItem> getFeed(
     	String sort,
@@ -78,6 +129,7 @@ public class PostService {
         String username,
         int page,
         int size) {
+    		long t0 = System.nanoTime();
     		int pageIndex = Math.max(page - 1, 0);
     		boolean isPopular = "popular".equalsIgnoreCase(sort);
     		Sort sortSpec = isPopular
@@ -116,23 +168,78 @@ public class PostService {
 	        String branch = (normalizedKeyword != null && !hasOtherFilter) ? "FULLTEXT"
 	                : (hasOtherFilter || normalizedKeyword != null) ? "SEARCH" : "BASIC";
 	
+	        // 검색 방법이 갈리는 분기
 	        Page<Post> postPage;
 	        if (normalizedTag != null && normalizedUsername == null && fromDate == null && normalizedKeyword == null) {
-	            // 태그 문자열 조인 대신 tagId를 먼저 조회해 서브쿼리 조인 비용을 줄임
-	            Long tagId = tagRepository.findByName(normalizedTag)
-	                    .map(Tag::getId)
-	                    .orElse(null);
-	            if (tagId == null) {
-	                postPage = Page.empty(pageable);
-	            } else {
-	                postPage = postRepository.searchFeedByTagId(
-	                        PostStatus.PUBLISHED,
-	                        "N",
-	                        normalizedCategory,
-	                        tagId,
-	                        pageable
-	                );
-	            }
+				// 태그 문자열 조인 대신 tagId를 먼저 조회해 서브쿼리 조인 비용을 줄임
+				Long tagId = tagRepository.findByName(normalizedTag).map(Tag::getId).orElse(null);
+				
+				if (tagId == null) {
+					postPage = Page.empty(pageable);
+				} else if (!isPopular) {
+					int limit = pageable.getPageSize();
+					int offset = (int) pageable.getOffset();
+				
+					// 1단계: 조건에 맞는 post_id 페이징 목록만 조회
+					long tIdsStart = System.nanoTime();
+					List<Long> pageIds = getCachedTagPageIds(tagId, normalizedCategory, limit, offset);
+					long tIdsEnd = System.nanoTime();
+				
+					// 2단계: 선별된 ID로만 Post + writer + category 페치 조인
+					long tFetchStart = System.nanoTime();
+					List<Post> fetchedPosts = pageIds.isEmpty()
+						? List.of()
+						: postRepository.findAllWithWriterAndCategoryByIdIn(pageIds);
+					long tFetchEnd = System.nanoTime();
+				
+					// IN 절은 순서를 보장하지 않으므로 pageIds 순서대로 복원
+					java.util.Map<Long, Post> postById = fetchedPosts.stream()
+						.collect(java.util.stream.Collectors.toMap(
+						Post::getId,
+						java.util.function.Function.identity(),
+						(a, b) -> a,
+						java.util.LinkedHashMap::new
+					));
+					
+					List<Post> orderedPosts = pageIds.stream()
+						.map(postById::get)
+						.filter(java.util.Objects::nonNull)
+						.toList();
+				
+					// 3단계: 카운트 분리 측정
+					long tCountStart = System.nanoTime();
+					long totalElements = (pageIds.isEmpty() && offset == 0) ? 0L : getCachedTagCount(tagId, normalizedCategory);
+					long tCountEnd = System.nanoTime();
+				
+					long idsMs = (tIdsEnd - tIdsStart) / 1_000_000;
+					long fetchMs = (tFetchEnd - tFetchStart) / 1_000_000;
+					long countMs = (tCountEnd - tCountStart) / 1_000_000;
+					long repoMs = idsMs + fetchMs + countMs;
+				
+					long tMapStart = System.nanoTime();
+					List<PostDto.FeedItem> items = orderedPosts.stream()
+					.map(PostDto.FeedItem::from)
+						.toList();
+					long tMapEnd = System.nanoTime();
+				
+					long mapMs = (tMapEnd - tMapStart) / 1_000_000;
+					log.info("[FEED-TAG] tagId={} category={} idsMs={} fetchMs={} countMs={} repoMs={} mapMs={} totalElements={}",
+						    tagId, normalizedCategory, idsMs, fetchMs, countMs, repoMs, mapMs, totalElements);
+
+					int totalPages = (int) Math.ceil((double)totalElements / limit);
+					return new PageResponse<>(
+						items,
+						pageIndex + 1,
+						limit,
+						totalElements,
+						totalPages,
+						totalPages == 0 || pageIndex + 1 >= totalPages
+					);
+				} else if (normalizedCategory == null) {
+					postPage = postRepository.findFeedByTagIdOnly(PostStatus.PUBLISHED, "N", tagId, pageable);
+				} else {
+					postPage = postRepository.searchFeedByTagId(PostStatus.PUBLISHED, "N", normalizedCategory, tagId, pageable);
+				}
 	        } else if (normalizedKeyword != null && !hasOtherFilter) {
 	            String booleanQuery = toBooleanModeQuery(normalizedKeyword);
 	            int limit = pageable.getPageSize();
@@ -148,17 +255,6 @@ public class PostService {
 	            Long total = postRepository.countFeedByFullText(PostStatus.PUBLISHED.name(), booleanQuery);
 	            postPage = new PageImpl<>(posts, pageable, total);
 	        } else if (hasOtherFilter || normalizedKeyword != null) {
-//	            postPage = postRepository.searchFeed(
-//	                    PostStatus.PUBLISHED,
-//	                    "N",
-//	                    normalizedCategory,
-//	                    normalizedUsername,
-//	                    fromDate,
-//	                    normalizedTag,
-//	                    normalizedKeyword,
-//	                    pageable
-//	            );
-	        	
 	        	boolean onlyCategoryFilter = 
 	        		normalizedCategory != null
 	        		&& normalizedUsername == null
@@ -172,11 +268,13 @@ public class PostService {
 	        } else {
 	            postPage = postRepository.findBasicFeed(PostStatus.PUBLISHED, "N", pageable);
 	        }
-	
+	        
+	        long tRepo = System.nanoTime();
 	        List<PostDto.FeedItem> items = postPage.getContent().stream()
 	                .map(PostDto.FeedItem::from)
 	                .toList();
-	
+	        long tMap = System.nanoTime();
+	        log.info("[FEED] branch={} repoMs={} mapMs={} totalElements={}",branch,(tRepo - t0) / 1_000_000,(tMap - tRepo) / 1_000_000,postPage.getTotalElements());
 	        return new PageResponse<>(
 	                items,
 	                postPage.getNumber() + 1,
@@ -270,6 +368,7 @@ public class PostService {
 
         Post saved = postRepository.save(post);
         syncPostTags(saved, request.tags());
+        clearTagCaches(); // 오래된 카운터 보이지 않게 하기
         return PostDto.CreateResponse.from(saved);
     }
 
@@ -291,6 +390,7 @@ public class PostService {
                 request.thumbnailUrl()
         );
         syncPostTags(post, request.tags());
+        clearTagCaches(); // 오래된 카운터 보이지 않게 하기
         return new PostDto.IdResponse(post.getId());
     }
 
@@ -302,6 +402,7 @@ public class PostService {
 
         validateOwner(loginMemberId, post);
         post.changeStatus(request.status());
+        clearTagCaches(); // 오래된 카운터 보이지 않게 하기
         return PostDto.StatusResponse.from(post);
     }
 
@@ -313,6 +414,7 @@ public class PostService {
 
         validateOwner(loginMemberId, post);
         post.softDelete();
+        clearTagCaches(); // 오래된 카운터 보이지 않게 하기
         return null;
     }
 
@@ -439,6 +541,7 @@ public class PostService {
         } else {
             post.hide();
         }
+        clearTagCaches(); // 오래된 카운터 보이지 않게 하기
         return PostDto.StatusResponse.from(post);
     }
 
@@ -465,6 +568,7 @@ public class PostService {
         } else {
             post.unhide();
         }
+        clearTagCaches(); // 오래된 카운터 보이지 않게 하기
     }
 
     private static final int MAX_SUMMARY_LENGTH = 100;

@@ -122,32 +122,67 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	);	
 	
 	
+	// 메인 글 목록에서 태그로만 검색
+	@Query(
+			value = """
+				SELECT p
+				FROM Post p
+				LEFT JOIN FETCH p.writer w
+				LEFT JOIN FETCH p.category c
+				WHERE p.status = :status
+				  AND p.hiddenYn = :hiddenYn
+				  AND EXISTS (
+				      SELECT 1
+				      FROM PostTag pt
+				      WHERE pt.post.id = p.id
+				        AND pt.tag.id = :tagId
+				  )
+				""",
+			countQuery = """
+				SELECT COUNT(pt.post.id)
+				FROM PostTag pt
+				JOIN pt.post p
+				WHERE pt.tag.id = :tagId
+				  AND p.status = :status
+				  AND p.hiddenYn = :hiddenYn
+				"""
+		)
 	
-	// 태그 필터 전용 피드 조회 (엔티티 필드명 p.id / pt.tag.id 기준으로 검증 통과)
+	Page<Post> findFeedByTagIdOnly(
+		@Param("status") PostStatus status,
+		@Param("hiddenYn") String hiddenYn,
+		@Param("tagId") Long tagId,
+		Pageable pageable
+	);
+	
+	//
+	
+	// 태그 + 카테고리 필터 전용 피드 조회
 	@Query(
 	    value = """
-	        SELECT p FROM Post p
+	        SELECT p
+	        FROM Post p
 	        LEFT JOIN FETCH p.writer w
 	        LEFT JOIN FETCH p.category c
 	        WHERE p.status = :status
 	          AND p.hiddenYn = :hiddenYn
 	          AND (:categorySlug IS NULL OR c.slug = :categorySlug)
-	          AND p.id IN (
-	              SELECT pt.post.id
+	          AND EXISTS (
+	              SELECT 1
 	              FROM PostTag pt
-	              WHERE pt.tag.id = :tagId
+	              WHERE pt.post.id = p.id
+	                AND pt.tag.id = :tagId
 	          )
 	        """,
 	    countQuery = """
-	        SELECT COUNT(p.id) FROM Post p
-	        WHERE p.status = :status
+	        SELECT COUNT(pt.post.id)
+	        FROM PostTag pt
+	        JOIN pt.post p
+	        LEFT JOIN p.category c
+	        WHERE pt.tag.id = :tagId
+	          AND p.status = :status
 	          AND p.hiddenYn = :hiddenYn
-	          AND (:categorySlug IS NULL OR p.category.slug = :categorySlug)
-	          AND p.id IN (
-	              SELECT pt.post.id
-	              FROM PostTag pt
-	              WHERE pt.tag.id = :tagId
-	          )
+	          AND (:categorySlug IS NULL OR c.slug = :categorySlug)
 	        """
 	)
 	Page<Post> searchFeedByTagId(
@@ -158,6 +193,61 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	        Pageable pageable
 	);
 	
+	@Query("""
+		SELECT COUNT(pt.post.id)
+		FROM PostTag pt
+		JOIN pt.post p
+		WHERE pt.tag.id = :tagId
+		AND p.status = :status
+		AND p.hiddenYn = :hiddenYn
+	""")
+	
+	long countByTagIdOnly(
+		@Param("status") PostStatus status,
+		@Param("hiddenYn") String hiddenYn,
+		@Param("tagId") Long tagId
+	);
+	
+	// find Tag + Category
+	@Query(value = """
+		SELECT p.post_id
+		FROM post p FORCE INDEX (idx_post_feed_cat_latest)
+		JOIN post_tag pt ON pt.post_id = p.post_id
+		JOIN category c ON c.category_id = p.category_id
+		WHERE pt.tag_id = :tagId
+		AND c.slug = :categorySlug
+		AND p.status = :status
+		AND p.hidden_yn = :hiddenYn
+		ORDER BY p.published_at DESC, p.post_id DESC
+		LIMIT :limit OFFSET :offset
+		""", nativeQuery = true)
+	List<Long> findPostIdsByTagIdAndCategoryOnly(
+		@Param("status") String status,
+		@Param("hiddenYn") String hiddenYn,
+		@Param("categorySlug") String categorySlug,
+		@Param("tagId") Long tagId,
+		@Param("limit") int limit,
+		@Param("offset") int offset
+	);
+	
+	// Count Tag + Category
+	@Query(value = """
+		SELECT COUNT(*)
+		FROM post p
+		JOIN post_tag pt ON pt.post_id = p.post_id
+		JOIN category c ON c.category_id = p.category_id
+		WHERE pt.tag_id = :tagId
+		AND c.slug = :categorySlug
+		AND p.status = :status
+		AND p.hidden_yn = :hiddenYn
+		""", nativeQuery = true)
+	
+	long countByTagIdAndCategoryOnly(
+		@Param("status") String status,
+		@Param("hiddenYn") String hiddenYn,
+		@Param("categorySlug") String categorySlug,
+		@Param("tagId") Long tagId
+	);
 	
 	
 	/**
@@ -231,6 +321,64 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 		@Param("status") String status,
 		@Param("keyword") String keyword
 	);
+	
+	// PostService 에서 태그 필터일 때 1차로 조건에 맞는 post_id 목록 뽑고 , 2차로 그 ID에서만 Post,writer,category로 조회
+	@Query(
+		value = """
+		SELECT p.post_id
+		FROM post p
+		JOIN post_tag pt ON pt.post_id = p.post_id
+		WHERE pt.tag_id = :tagId
+		AND p.status = :status
+		AND p.hidden_yn = :hiddenYn
+		ORDER BY p.published_at DESC, p.post_id DESC
+		LIMIT :limit OFFSET :offset
+		""",
+		nativeQuery = true
+	)
+
+	List<Long> findPostIdsByTagIdOnly(
+		@Param("status") String status,
+		@Param("hiddenYn") String hiddenYn,
+		@Param("tagId") Long tagId,
+		@Param("limit") int limit,
+		@Param("offset") int offset
+	);
+
+//	@Query(
+//		value = """
+//		SELECT p.post_id
+//		FROM post p
+//		JOIN post_tag pt ON pt.post_id = p.post_id
+//		LEFT JOIN category c ON c.category_id = p.category_id
+//		WHERE pt.tag_id = :tagId
+//		AND p.status = :status
+//		AND p.hidden_yn = :hiddenYn
+//		AND (:categorySlug IS NULL OR c.slug = :categorySlug)
+//		ORDER BY p.published_at DESC, p.post_id DESC
+//		LIMIT :limit OFFSET :offset
+//		""",
+//		nativeQuery = true
+//	)
+//
+//	List<Long> findPostIdsByTagIdAndCategory(
+//		@Param("status") String status,
+//		@Param("hiddenYn") String hiddenYn,
+//		@Param("categorySlug") String categorySlug,
+//		@Param("tagId") Long tagId,
+//		@Param("limit") int limit,
+//		@Param("offset") int offset
+//	);	
+	
+	@Query("""
+		SELECT DISTINCT p
+		FROM Post p
+		LEFT JOIN FETCH p.writer w
+		LEFT JOIN FETCH p.category c
+		WHERE p.id IN :ids
+	""")
+	List<Post> findAllWithWriterAndCategoryByIdIn(@Param("ids") List<Long> ids);	
+	
 	
 	/**
 	 * [API-416] 관리자 글 목록 조회

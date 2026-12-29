@@ -6,7 +6,8 @@
 	const pager = document.querySelector('.pager');
 
 	if (!grid) return;
-	FEED_PAGE_KEY = 'devlog.feed.page';
+	
+	const FEED_PAGE_KEY = 'devlog.feed.page';
 	const BLOCK_SIZE = 10;
 	const searchParams = new URLSearchParams(location.search);
 	const initialTag = (searchParams.get('tag') || '')
@@ -23,7 +24,7 @@
 		'데이터베이스': 'database',
 		'모바일': 'mobile',
 		'AI' : 'ai',
-		'보안': 'secirity',
+		'보안': 'security',
 		'커리어': 'career'
 	};
 	
@@ -32,7 +33,13 @@
 		if (Number.isInteger(fromQuery) && fromQuery >= 1) {
 			return fromQuery;
 		}
-
+		
+		// URL에 tag나 keyword가 있으면 이전 세션의 번호를 쓰지 않고 1페이지 부터 로드
+		if(initialTag || (searchParams.get('keyword') || '').trim()){
+			sessionStorage.setItem(FEED_PAGE_KEY , '1');
+			return 1;
+		}
+		
 		const fromStorage = Number(sessionStorage.getItem(FEED_PAGE_KEY));
 		if (Number.isInteger(fromStorage) && fromStorage >= 1) {
 			return fromStorage;
@@ -245,13 +252,6 @@
 		location.href = `/posts/${postId}`;
 	});
 
-/*	document.addEventListener('click', (e) => {
-		const logoBtn = e.target.closest('header .logo[data-go="feed"], [data-reset-feed-page]');
-		if(!logoBtn) return;
-		sessionStorage.removeItem(FEED_PAGE_KEY);
-		state.page = 1;
-	});
-*/
 	tabs.forEach((tab) => {
 		tab.addEventListener('click', () => {
 			tabs.forEach((el) => el.classList.remove('on'));
