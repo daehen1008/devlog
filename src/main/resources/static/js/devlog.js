@@ -46,58 +46,60 @@
         );
     }
 
-    // 공통 클릭 이벤트
-    document.addEventListener('click', (e) => {
+	// 공통 클릭 이벤트
+	document.addEventListener('click', (e) => {
 
-        const t = e.target.closest(
-            '[data-go],[data-post],[data-act]'
-        );
+	    const t = e.target.closest(
+	        '[data-go],[data-post],[data-act]'
+	    );
 
-        const menu = $('#menu');
+	    const menu = $('#menu');
 
-		if(t && (t.dataset.go === 'feed' || t.hasAttribute('data-reset-feed-page'))){
-			sessionStorage.removeItem('devlog.feed.page');
-		}
-				
-        if (menu && !(t && t.dataset.act === 'menu')) {
-            menu.classList.remove('open');
-        }
+	    if (t && (t.dataset.go === 'feed' || t.hasAttribute('data-reset-feed-page'))) {
+	        sessionStorage.removeItem('devlog.feed.page');
+	    }
 
-        if (!t) return;
+	    if (menu && !(t && t.dataset.act === 'menu')) {
+	        menu.classList.remove('open');
+	    }
 
-        const d = t.dataset;
+	    if (!t) return;
 
-        if (d.post) {
-            location.href = '/posts/' + d.post;
-            return;
-        }
+	    const d = t.dataset;
 
-        if (d.go) {
-            location.href = ROUTES[d.go] || '/';
-            return;
-        }
+	    if (d.post) {
+	        location.href = '/posts/' + d.post;
+	        return;
+	    }
 
-        switch (d.act) {
+	    if (d.go) {
+	        location.href = ROUTES[d.go] || '/';
+	        return;
+	    }
 
-            case 'menu':
-                menu && menu.classList.toggle('open');
-                break;
+	    switch (d.act) {
 
-            case 'toast':
-                toast(d.msg);
-                break;
+	        case 'menu':
+	            menu && menu.classList.toggle('open');
+	            break;
 
-			case 'logout':
-			    // 실제 로그아웃 처리는 logout.js에서 담당
-			    break;
+	        case 'toast':
+	            toast(d.msg);
+	            break;
 
-            default:
-                if (d.act && d.act !== 'search'
-                        && d.act !== 'hsearch') {
-                    toast('API 연결 전이에요 (' + d.act + ')');
-                }
-        }
-    });
+	        // 실제 처리는 각 화면 스크립트에서 담당
+	        case 'publish': // 발행: write.js
+	        case 'draft':   // 임시저장: write.js
+	        case 'logout':  // 로그아웃: logout.js
+	            break;
+
+	        default:
+	            if (d.act && d.act !== 'search'
+	                    && d.act !== 'hsearch') {
+	                toast('API 연결 전이에요 (' + d.act + ')');
+	            }
+	    }
+	});
 
     // 헤더 검색창에서 Enter → 피드 검색
     document.addEventListener('keydown', (e) => {
@@ -227,12 +229,39 @@
 		).toUpperCase();
 
 		const isLoggedIn = Boolean(token);
-		return { isLoggedIn, nickname, username, role };
+		return { isLoggedIn, nickname, username, role, token };
 	}
 
-	function syncHeaderUI() {
+	// 공통 헤더 프로필 이미지 갱신
+	function updateHeaderProfileImage(profileImageUrl) {
 
-	    const info = getCurrentSessionInfo();
+	    const image = $('#headerProfileImage');
+
+	    if (!image) return;
+
+	    // 기본 프로필 상태로 초기화
+	    image.hidden = true;
+	    image.onload = null;
+	    image.onerror = null;
+	    image.removeAttribute('src');
+
+	    // 등록된 프로필 이미지가 없는 경우
+	    if (!profileImageUrl) return;
+
+	    // 이미지 로딩 성공 시 표시
+	    image.onload = () => {
+	        image.hidden = false;
+	    };
+
+	    // 이미지 로딩 실패 시 기본 프로필 유지
+	    image.onerror = () => {
+	        image.hidden = true;
+	    };
+
+	    image.src = profileImageUrl;
+	}
+	
+	function syncHeaderUI(info) {
 
 	    // 1. 회원 권한 확인
 	    const isLoggedIn = info.isLoggedIn;
@@ -305,6 +334,9 @@
 	    setVisible('#btnUserMenu', isLoggedIn);
 	    setVisible('#menuMyPage', isLoggedIn);
 	    setVisible('#menuLogout', isLoggedIn);
+		
+		// 공통 헤더 프로필 이미지 표시
+		updateHeaderProfileImage(isLoggedIn ? info.profileImageUrl : null);
 
 	    // 작성자 및 관리자 공통 메뉴
 	    setVisible('#menuMyBlog', canWrite);
@@ -327,6 +359,98 @@
 	            '/@' + encodeURIComponent(info.username);
 	    }
 	}
+		    // API-011을 이용하여 최신 회원 권한 조회
+		    async function refreshHeaderUI() {
 
-		syncHeaderUI();
-})();
+		        const info = getCurrentSessionInfo();
+
+		        // 비로그인 상태에서는 API 요청하지 않음
+		        if (!info.isLoggedIn) {
+		            syncHeaderUI(info);
+		            return;
+		        }
+
+		        // 최신 권한 확인 전에는 권한 전용 메뉴 숨김
+		        syncHeaderUI({
+		            ...info,
+		            role: ''
+		        });
+
+		        try {
+		            const response = await fetch('/api/members/me', {
+		                method: 'GET',
+		                headers: {
+		                    'Authorization': 'Bearer ' + info.token,
+		                    'Accept': 'application/json'
+		                },
+		                cache: 'no-store'
+		            });
+
+		            // 회원 정보 조회 실패
+		            if (!response.ok) {
+		                console.warn(
+		                    '최신 회원 정보 조회 실패:',
+		                    response.status
+		                );
+		                return;
+		            }
+
+		            const result = await response.json();
+
+		            // 정상 응답 및 회원 정보 확인
+		            if (!result.success || !result.data?.role) {
+		                return;
+		            }
+
+		            // 요청 도중 로그아웃하거나 계정이 변경된 경우
+		            if (getCurrentSessionInfo().token !== info.token) {
+		                return;
+		            }
+
+					// DB에서 조회한 최신 회원 권한
+					const latestRole = String(result.data.role)
+					    .trim()
+					    .toUpperCase()
+					    .replace(/^ROLE_/, '');
+
+					// sessionStorage의 로그인 회원 권한 갱신
+					try {
+					    const storedMember =
+					        sessionStorage.getItem('loginMember');
+
+					    if (storedMember) {
+
+					        const loginMember = JSON.parse(storedMember);
+
+					        if (loginMember
+					                && typeof loginMember === 'object'
+					                && !Array.isArray(loginMember)) {
+
+					            loginMember.role = latestRole;
+
+					            sessionStorage.setItem(
+					                'loginMember',
+					                JSON.stringify(loginMember)
+					            );
+					        }
+					    }
+
+					} catch (error) {
+					    console.warn('로그인 회원 권한 갱신 실패:', error);
+					}
+
+					// DB에서 조회한 최신 권한으로 헤더 갱신
+					syncHeaderUI({
+					    ...info,
+					    role: latestRole,
+					    profileImageUrl: result.data.profileImageUrl
+					});
+					
+		        } catch (error) {
+		            console.error('회원 권한 조회 실패:', error);
+		        }
+		    }
+
+		    refreshHeaderUI();
+
+	})();

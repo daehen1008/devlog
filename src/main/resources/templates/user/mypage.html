@@ -188,26 +188,47 @@
     <h3>비밀번호 변경</h3>
 
     <!-- 현재 비밀번호 -->
-    <label class="field">
-        <span>현재 비밀번호</span>
-        <input id="currentPassword"
-               class="in"
-               type="password"
-               autocomplete="current-password"
-               placeholder="현재 비밀번호를 입력하세요">
-    </label>
+<label class="field">
+    <span>현재 비밀번호</span>
 
-    <!-- 새 비밀번호 -->
-    <label class="field">
-        <span>새 비밀번호</span>
-        <input id="newPassword"
-               class="in"
-               type="password"
-               minlength="8"
-               maxlength="20"
-               autocomplete="new-password"
-               placeholder="새 비밀번호를 입력하세요">
-    </label>
+    <input id="currentPassword"
+           class="in"
+           type="password"
+           autocomplete="current-password"
+           placeholder="현재 비밀번호를 입력하세요">
+
+    <span id="currentPasswordLength"
+          class="mut"
+          style="text-align:right;">
+        0자
+    </span>
+</label>
+
+<!-- 새 비밀번호 -->
+<label class="field">
+    <span>새 비밀번호</span>
+
+    <input id="newPassword"
+           class="in"
+           type="password"
+           minlength="8"
+           autocomplete="new-password"
+           placeholder="새 비밀번호를 입력하세요"
+           aria-describedby="newPasswordLength">
+
+    <span id="newPasswordLength"
+          class="mut"
+          style="text-align:right;"
+          aria-live="polite">
+        0 / 20자
+    </span>
+</label>
+
+<!-- 비밀번호 보기 및 숨기기 -->
+<label style="display:flex;align-items:center;gap:6px;">
+    <input id="showPasswords" type="checkbox">
+    <span>비밀번호 보기</span>
+</label>
 
     <!-- 비밀번호 유효성 안내 -->
     <p class="mut" style="margin:0">

@@ -13,6 +13,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.test.context.ActiveProfiles;
 
 import com.ptech.devlog.member.entity.Member;
 import com.ptech.devlog.member.entity.MemberRole;
@@ -21,15 +22,16 @@ import com.ptech.devlog.member.entity.MemberStatus;
 import jakarta.persistence.EntityManager;
 
 /**
- * MemberRepository 슬라이스 테스트 (@DataJpaTest)
+ * MemberRepository 슬라이스 테스트 (@DataJpaTest) - 관리자 회원 검색 (API-401)
  * - JPA 계층(엔티티, Repository, DB 연결)만 띄워서 실제 쿼리를 검증
  * - replace = NONE : 내장 DB(H2)로 바꾸지 않고 로컬 MySQL을 그대로 사용
  * - 테스트마다 끝나면 자동 롤백 → DB에 데이터가 남지 않음
  * - 기존 개발 데이터와 섞이지 않도록 테스트 회원에만 있는 값(rptuser, onlymail, 베타rpt)으로 검색
  */
 @DataJpaTest
+@ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-class MemberRepositoryTest {
+class AdminMemberRepositoryTest {
 
     @Autowired
     MemberRepository memberRepository;

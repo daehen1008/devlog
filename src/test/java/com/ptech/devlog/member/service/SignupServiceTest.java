@@ -85,7 +85,7 @@ class SignupServiceTest {
         when(memberRepository.existsByUsername(request.username()))
                 .thenReturn(false);
 
-        when(memberRepository.save(any(Member.class)))
+        when(memberRepository.saveAndFlush(any(Member.class)))
                 .thenAnswer(invocation -> {
 
                     Member member = invocation.getArgument(0);
@@ -129,7 +129,7 @@ class SignupServiceTest {
         ArgumentCaptor<Member> memberCaptor =
                 ArgumentCaptor.forClass(Member.class);
 
-        verify(memberRepository).save(memberCaptor.capture());
+        verify(memberRepository).saveAndFlush(memberCaptor.capture());
 
         Member savedMember = memberCaptor.getValue();
 
@@ -175,7 +175,7 @@ class SignupServiceTest {
         ArgumentCaptor<Member> memberCaptor =
                 ArgumentCaptor.forClass(Member.class);
 
-        verify(memberRepository).save(memberCaptor.capture());
+        verify(memberRepository).saveAndFlush(memberCaptor.capture());
 
         Member savedMember = memberCaptor.getValue();
 
@@ -231,7 +231,7 @@ class SignupServiceTest {
         verify(memberRepository).existsByEmail(request.email());
         verify(memberRepository).existsByUsername(request.username());
         verify(passwordEncoder).encode(request.password());
-        verify(memberRepository).save(any(Member.class));
+        verify(memberRepository).saveAndFlush(any(Member.class));
     }
 
     /**
@@ -272,7 +272,7 @@ class SignupServiceTest {
         verifyNoInteractions(passwordEncoder);
 
         verify(memberRepository, never())
-                .save(any(Member.class));
+                .saveAndFlush(any(Member.class));
     }
 
     /**
@@ -314,7 +314,7 @@ class SignupServiceTest {
         verifyNoInteractions(passwordEncoder);
 
         verify(memberRepository, never())
-                .save(any(Member.class));
+                .saveAndFlush(any(Member.class));
     }
 
     /**
@@ -384,6 +384,6 @@ class SignupServiceTest {
 
         // 두 상황 모두 회원 정보가 저장되지 않아야 한다.
         verify(memberRepository, never())
-                .save(any(Member.class));
+                .saveAndFlush(any(Member.class));
     }
 }

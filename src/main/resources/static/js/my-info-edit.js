@@ -347,6 +347,15 @@
                 '회원 정보가 수정되었습니다.';
 
             profileSuccess.hidden = false;
+			
+			// 수정 성공 후 자동 새로고침
+			redirecting = true;
+			myInfo.setEditable(false);
+			saveButton.textContent = '저장 완료';
+
+			setTimeout(() => {
+			    window.location.reload();
+			}, 1000);
 
         } catch (error) {
 

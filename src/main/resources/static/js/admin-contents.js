@@ -116,17 +116,9 @@ async function changeHidden(id, hidden) {
   }
 }
 
-/** 페이지 버튼 그리기: < 1 2 3 > (0건이어도 1페이지로 표시) */
+/** 페이지 버튼 그리기 (번호 10개씩, admin-common.js의 pagerHtml 사용) */
 function renderPager(page, totalPages) {
-  const last = Math.max(totalPages || 0, 1);
-
-  let html = `<button data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>&lt;</button>`;
-  for (let p = 1; p <= last; p++) {
-    html += `<button class="${p === page ? 'on' : ''}" data-page="${p}">${p}</button>`;
-  }
-  html += `<button data-page="${page + 1}" ${page >= last ? 'disabled' : ''}>&gt;</button>`;
-
-  document.querySelector('#pager').innerHTML = html;
+  document.querySelector('#pager').innerHTML = pagerHtml(page, totalPages);
 }
 
 /** 선택된 탭에만 건수 표시 */

@@ -233,7 +233,7 @@ public class PostService {
 						limit,
 						totalElements,
 						totalPages,
-						totalPages == 0 || pageIndex + 1 >= totalPages
+						pageIndex + 1 < totalPages
 					);
 				} else if (normalizedCategory == null) {
 					postPage = postRepository.findFeedByTagIdOnly(PostStatus.PUBLISHED, "N", tagId, pageable);
@@ -281,7 +281,7 @@ public class PostService {
 	                postPage.getSize(),
 	                postPage.getTotalElements(),
 	                postPage.getTotalPages(),
-	                postPage.isLast()
+	                postPage.hasNext()
 	        );
 	    }
 
@@ -313,6 +313,8 @@ public class PostService {
                             post, viewerKey, today);
 
             if (!alreadyViewed) {
+            	
+            	postRepository.incrementViewCnt(post.getId());
 
                 Member viewer = loginMemberId != null
                         ? memberRepository.findById(loginMemberId)
@@ -327,8 +329,6 @@ public class PostService {
                         .build();
 
                 postViewRepository.save(postView);
-
-                postRepository.incrementViewCnt(post.getId());
             }
         }
 

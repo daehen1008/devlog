@@ -78,17 +78,9 @@ async function changeStatus(memberId, status) {
   	}
 }
 
-/** 페이지 버튼 그리기 (결과가 1페이지 이하여도 항상 표시) */
+/** 페이지 버튼 그리기 (번호 10개씩, admin-common.js의 pagerHtml 사용) */
 function renderPager(page, totalPages) {
-  const pager = document.querySelector('#pager');
-  const last = Math.max(totalPages, 1);   // 검색 결과 0건이어도 최소 1페이지로 표시
-
-  let html = `<button ${page <= 1 ? 'disabled' : ''} onclick="loadMembers(${page - 1})">&lt;</button>`;
-  for (let i = 1; i <= last; i++) {
-    html += `<button class="${i === page ? 'on' : ''}" onclick="loadMembers(${i})">${i}</button>`;
-  }
-  html += `<button ${page >= last ? 'disabled' : ''} onclick="loadMembers(${page + 1})">&gt;</button>`;
-  pager.innerHTML = html;
+  document.querySelector('#pager').innerHTML = pagerHtml(page, totalPages);
 }
 
 // 회원 정지/헤제 버튼 클릭 (표는 다시 그려지니까 tbody에 위임)
@@ -101,6 +93,13 @@ document.querySelector('#memberRows').addEventListener('click', e => {
 	if (btn.dataset.action === "change") {
 		changeStatus(memberId, status);
 	}
+});
+
+// 페이지 번호 클릭 (버튼은 다시 그려지니까 pager에 위임)
+document.querySelector('#pager').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-page]');
+  if (!btn || btn.disabled) return;
+  loadMembers(Number(btn.dataset.page));
 });
 
 // 검색 버튼, 엔터키, 화면 처음 열릴 때
