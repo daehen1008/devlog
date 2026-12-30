@@ -22,9 +22,11 @@
 				<button class="chip " data-cat="백엔드">백엔드</button>
 				<button class="chip " data-cat="프론트엔드">프론트엔드</button>
 				<button class="chip " data-cat="DevOps">DevOps</button>
-				<button class="chip " data-cat="CS">CS</button>
-				<button class="chip " data-cat="AI·데이터">AI·데이터</button>
-				<button class="chip " data-cat="커리어·회고">커리어·회고</button>
+				<button class="chip " data-cat="데이터베이스">데이터베이스</button>
+				<button class="chip " data-cat="모바일">모바일</button>
+				<button class="chip " data-cat="AI">AI</button>
+				<button class="chip " data-cat="보안">보안</button>
+				<button class="chip " data-cat="커리어">커리어</button>
 			</div>
 
 			<div class="feed" style="grid-template-columns:minmax(0,1fr)">
@@ -39,5 +41,17 @@
 		<div th:replace="~{layout/fragments :: toast}"></div>
 		<script th:src="@{/js/devlog.js}"></script>
 		<script th:src="@{/js/feed.js}"></script>
+		<script>
+			document.addEventListener('click', (e) => {
+				const logoBtn = e.target.closest('geader .logo[data-go="feed"], [data-reset-feed-page]');
+				if(!logoBtn) return;
+				sessionStorage.removeItem('devlog.feed.page');
+				if(location.pathname === '/feed' || location.pathname === '/'){
+					const cleanUrl = new URL(location.href);
+					cleanUrl.searchParams.delete('page');
+					history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search);
+				}
+			},true);
+		</script>
 	</body>
 </html>
