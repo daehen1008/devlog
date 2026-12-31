@@ -23,11 +23,13 @@
 package com.ptech.devlog.post.service;
 
 import com.ptech.devlog.admin.dto.AdminDto;
+import com.ptech.devlog.bookmark.repository.BookmarkRepository;
 import com.ptech.devlog.category.entity.Category;
 import com.ptech.devlog.category.repository.CategoryRepository;
 import com.ptech.devlog.global.exception.BusinessException;
 import com.ptech.devlog.global.exception.ErrorCode;
 import com.ptech.devlog.global.response.PageResponse;
+import com.ptech.devlog.like.repository.PostLikeRepository;
 import com.ptech.devlog.member.entity.Member;
 import com.ptech.devlog.member.repository.MemberRepository;
 import com.ptech.devlog.post.dto.PostDto;
@@ -70,6 +72,8 @@ public class PostService {
     private final CategoryRepository categoryRepository;
     private final PostTagRepository postTagRepository;
     private final TagRepository tagRepository;
+    private final BookmarkRepository bookmarkRepository;
+    private final PostLikeRepository postLikeRepository;
 
     private static final long TAG_PAGE_IDS_CACHE_TTL_MS = 30_000L; // TTL 페이지ID 30초
     private static final long TAG_COUNT_CACHE_TTL_MS = 300_000; // TTL 카운트 300초
@@ -313,8 +317,7 @@ public class PostService {
                             post, viewerKey, today);
 
             if (!alreadyViewed) {
-            	
-            	postRepository.incrementViewCnt(post.getId());
+                postRepository.incrementViewCnt(post.getId());
 
                 Member viewer = loginMemberId != null
                         ? memberRepository.findById(loginMemberId)
@@ -341,10 +344,18 @@ public class PostService {
         // 재조회한 게시글의 접근 권한 확인
         validatePostReadAccess(refreshed, loginMemberId);
 
-        // 기존 태그 조회 기능 유지
         List<String> tags = getTagNamesByPostId(refreshed.getId());
 
-        return PostDto.DetailResponse.from(refreshed, tags);
+        // 비로그인 사용자의 북마크와 좋아요 여부는 조회하지 않고 false로 반환한다.
+        boolean bookmarked = false;
+        boolean liked = false;
+
+        if (loginMemberId != null) {
+            bookmarked = bookmarkRepository.existsByPost_IdAndMember_Id(postId, loginMemberId);
+            liked = postLikeRepository.existsByPost_IdAndMember_Id(postId, loginMemberId);
+        }
+
+        return PostDto.DetailResponse.from(refreshed, tags, bookmarked, liked);
     }
 
     // CreatePost

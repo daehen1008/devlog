@@ -26,16 +26,17 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.ptech.devlog.bookmark.repository.BookmarkRepository;
 import com.ptech.devlog.category.entity.Category;
 import com.ptech.devlog.category.repository.CategoryRepository;
 import com.ptech.devlog.global.exception.BusinessException;
 import com.ptech.devlog.global.exception.ErrorCode;
 import com.ptech.devlog.global.response.PageResponse;
+import com.ptech.devlog.like.repository.PostLikeRepository;
 import com.ptech.devlog.member.entity.Member;
 import com.ptech.devlog.member.entity.MemberRole;
 import com.ptech.devlog.member.repository.MemberRepository;
@@ -69,6 +70,8 @@ class PostServiceTest {
     @Mock CategoryRepository categoryRepository;
     @Mock PostTagRepository postTagRepository;
     @Mock TagRepository tagRepository;
+    @Mock BookmarkRepository bookmarkRepository;
+    @Mock PostLikeRepository postLikeRepository;
 
     @InjectMocks
     PostService postService;
