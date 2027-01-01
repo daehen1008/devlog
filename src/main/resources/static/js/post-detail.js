@@ -596,6 +596,21 @@
 		return map;
 	}
 	
+	// 글의 댓글 수는 대댓글을 포함하므로 일반 댓글만 세는 totalElements와 다를 수 있다.
+	function renderCommentCount(commentCnt) {
+		const commentHeading = document.querySelector('main h3');
+		if (commentHeading) {
+			commentHeading.textContent = `${commentCnt}개의 댓글`;
+		}
+	}
+
+	function changeCommentCount(amount) {
+		const count = currentPost.commentCnt ?? 0;
+
+		currentPost.commentCnt = count + amount;
+		renderCommentCount(currentPost.commentCnt);
+	}
+
 	function renderDetail(post, postId) {
 		currentPost = post;
 
@@ -617,7 +632,22 @@
 		}
 
 		const likeBtn = document.querySelector('[data-act="like"]');
-		if (likeBtn) likeBtn.textContent = `좋아요 ${likeCnt}`;
+		if (likeBtn) {
+			if (post.liked) {
+				likeBtn.textContent = `좋아요 취소 ${likeCnt}`;
+			} else {
+				likeBtn.textContent = `좋아요 ${likeCnt}`;
+			}
+		}
+
+		const bookmarkBtn = document.querySelector('[data-act="bm"]');
+		if (bookmarkBtn) {
+			if (post.bookmarked) {
+				bookmarkBtn.textContent = "북마크 취소";
+			} else {
+				bookmarkBtn.textContent = "북마크";
+			}
+		}
 
 		const thumbEl = document.querySelector('main .thumb');
 		
@@ -678,10 +708,7 @@
 		    }
 		}
 
-		const commentHeading = document.querySelector('main h3');
-		if (commentHeading) {
-			commentHeading.textContent = `${commentCnt}개의 댓글`;
-		}
+		renderCommentCount(commentCnt);
 
 		// 게시글 관리 메뉴 권한 및 상태 반영
 		syncPostActionButtons(post);
@@ -716,6 +743,106 @@
 	                '/?tag=' + encodeURIComponent(tag);
 	        });
 	    }
+
+		// 좋아요 등록 및 취소
+		const likeBtn = document.querySelector('[data-act="like"]');
+
+		if (likeBtn) {
+			likeBtn.addEventListener('click', async (event) => {
+				event.stopPropagation();
+
+				if (!getToken()) {
+					showToast("로그인 후 이용해주세요.");
+					return;
+				}
+
+				if (!currentPost) {
+					return;
+				}
+
+				const liked = currentPost.liked;
+				const method = liked ? "DELETE" : "POST";
+
+				const url = `/api/posts/${currentPost.id}/likes`;
+
+				likeBtn.disabled = true;
+				try {
+					const res = await fetch(url, {
+						method: method,
+						headers: getAuthHeaders()
+					});
+					const result = await res.json();
+
+					if (!res.ok || !result.success) {
+						showToast(result.message);
+						return;
+					}
+
+					// 글 상세는 likeCnt, 좋아요 응답은 likeCount를 사용한다.
+					currentPost.liked = result.data.liked;
+					currentPost.likeCnt = result.data.likeCount;
+
+					if (currentPost.liked) {
+						likeBtn.textContent = `좋아요 취소 ${currentPost.likeCnt}`;
+					} else {
+						likeBtn.textContent = `좋아요 ${currentPost.likeCnt}`;
+					}
+				} catch (error) {
+					showToast("좋아요 요청 중 오류가 발생했습니다.");
+				} finally {
+					likeBtn.disabled = false;
+				}
+			});
+		}
+
+		// 북마크 등록 및 취소
+		const bookmarkBtn = document.querySelector('[data-act="bm"]');
+
+		if (bookmarkBtn) {
+			bookmarkBtn.addEventListener('click', async (event) => {
+				event.stopPropagation();
+
+				if (!getToken()) {
+					showToast("로그인 후 이용해주세요.");
+					return;
+				}
+
+				if (!currentPost) {
+					return;
+				}
+
+				const bookmarked = currentPost.bookmarked;
+				const method = bookmarked ? "DELETE" : "POST";
+
+				const url = `/api/posts/${currentPost.id}/bookmarks`;
+
+				bookmarkBtn.disabled = true;
+				try {
+					const res = await fetch(url, {
+						method: method,
+						headers: getAuthHeaders()
+					});
+					const result = await res.json();
+
+					if (!res.ok || !result.success) {
+						showToast(result.message);
+						return;
+					}
+
+					currentPost.bookmarked = result.data.bookmarked;
+
+					if (currentPost.bookmarked) {
+						bookmarkBtn.textContent = "북마크 취소";
+					} else {
+						bookmarkBtn.textContent = "북마크";
+					}
+				} catch (error) {
+					showToast("북마크 요청 중 오류가 발생했습니다.");
+				} finally {
+					bookmarkBtn.disabled = false;
+				}
+			});
+		}
 
 	    // 2. 게시글 관리 메뉴 요소
 	    const menu =
@@ -844,6 +971,7 @@
 				return;
 			}
 			renderDetail(result.data, postId);
+			initCommentForm(postId, getToken, getAuthHeaders, showToast, changeCommentCount);
 			const categoryMap = await loadCategoryNameMap();
 			renderCategoryAndTags(result.data, categoryMap);
 		} catch (e) {

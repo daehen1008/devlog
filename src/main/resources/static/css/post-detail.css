@@ -140,3 +140,8 @@
     outline: 2px solid var(--mut);
     outline-offset: 2px;
 }
+
+/* 공백 없는 긴 댓글과 답글도 본문 너비 안에서 줄바꿈한다. */
+#commentList .cm {
+    overflow-wrap: anywhere;
+}

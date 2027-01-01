@@ -184,15 +184,17 @@ public class PostDto {
 		String writerNickname,
 		Long categoryId,
 		String categoryName,
-		List<String>tags,
+		List<String> tags,
 		Integer viewCnt,
 		Integer likeCnt,
 		Integer commentCnt,
+		boolean bookmarked,
+		boolean liked,
 		LocalDateTime publishedAt,
 		LocalDateTime createdAt,
-		LocalDateTime updatedAt){
-		
-		public static DetailResponse from(Post post, List<String> tags) {
+		LocalDateTime updatedAt) {
+
+		public static DetailResponse from(Post post, List<String> tags, boolean bookmarked, boolean liked) {
 			List<String> safeTags = tags == null ? List.of() : List.copyOf(tags);
 			return new DetailResponse(
 				post.getId(),
@@ -206,8 +208,8 @@ public class PostDto {
 				post.getWriter() != null ? post.getWriter().getUsername() : null,
 				post.getWriter() != null
 					? (post.getWriter().isWithdrawn()
-					? "탈퇴한 사용자"
-					: post.getWriter().getNickname())
+						? "탈퇴한 사용자"
+						: post.getWriter().getNickname())
 					: null,
 				post.getCategory() != null ? post.getCategory().getId() : null,
 				post.getCategory() != null ? post.getCategory().getName() : null,
@@ -215,12 +217,15 @@ public class PostDto {
 				post.getViewCnt(),
 				post.getLikeCnt(),
 				post.getCommentCnt(),
+				bookmarked,
+				liked,
 				post.getPublishedAt(),
 				post.getCreatedAt(),
 				post.getUpdatedAt());
 		}
+
 		public static DetailResponse from(Post post) {
-			return from(post, List.of());
+			return from(post, List.of(), false, false);
 		}
 	}
 	
